@@ -10,5 +10,5 @@
   "references": [
     { "path": "../shared" }
   ],
-  "include": ["src/**/*", "../client/src/services", "../client/src/context", "../client/src/services", "../client/src/context"]
+  "include": ["src/**/*"]
 }
