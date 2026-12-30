@@ -1,7 +1,57 @@
 import { CityState, GameState, PlayerBattleState, TowerInstance, TOWERS } from '@conquest/shared';
-import { getTowerStat } from './modifiers.js';
+import { getTowerBaseStat, getTowerStat } from './modifiers.js';
 import { RELIC_BEHAVIORS } from './relics.js';
 import { HitKind, TOWER_BEHAVIORS } from './towers.js';
+
+export interface ComputeAttackDamageInput {
+  tower?: TowerInstance;
+  attacker: PlayerBattleState;
+  defender?: PlayerBattleState;
+  targetCity?: CityState;
+  baseDamageOverride?: number;
+  hitKind?: HitKind;
+  isSelfReflection?: boolean;
+}
+
+export function computeAttackDamage(input: ComputeAttackDamageInput): number {
+  const {
+    tower,
+    attacker,
+    defender,
+    targetCity,
+    baseDamageOverride,
+    hitKind = 'direct',
+    isSelfReflection = false,
+  } = input;
+
+  const baseDamage = baseDamageOverride ?? (tower ? getTowerBaseStat(tower, 'damage') : 0);
+  let damagePercent = 0;
+
+  if (!isSelfReflection && hitKind !== 'effect' && defender) {
+    damagePercent -= defender.idr;
+  }
+
+  if (tower && !isSelfReflection) {
+    for (const mod of tower.modifiers) {
+      if (mod.stat === 'damage' && mod.mode === 'percent') {
+        damagePercent += mod.value;
+      }
+    }
+
+    if (tower.towerId === 'orb' && targetCity && !targetCity.effectsImmune) {
+      damagePercent += 15 * targetCity.effects.vulnerable;
+    }
+
+    for (const relicId of attacker.relics) {
+      const hook = RELIC_BEHAVIORS[relicId].modifyAttackDamagePercent;
+      if (hook) {
+        damagePercent += hook({ attacker, defender, tower, targetCity, isSelfReflection });
+      }
+    }
+  }
+
+  return Math.max(0, Math.ceil(baseDamage * Math.max(0, 1 + damagePercent / 100)));
+}
 
 export function resolveHit(
   state: GameState,
@@ -18,36 +68,16 @@ export function resolveHit(
 ): { rawDamage: number; crit: 'none' | 'crit' | 'supercrit' } {
   const { attacker, defender, targetCity, baseDamage, hitKind, tower, allowCrit = false } = params;
   const isSelfReflection = hitKind === 'reflection';
-
-  let damagePercent = 0;
-
-  if (!isSelfReflection && hitKind !== 'effect') {
-    damagePercent -= defender.idr;
-  }
-
-  if (tower) {
-    // Tower instance additive modifiers (e.g. Booster)
-    for (const mod of tower.modifiers) {
-      if (mod.stat === 'damage' && mod.mode === 'percent') {
-        damagePercent += mod.value;
-      }
-    }
-
-    // Orb vulnerable bonus
-    if (tower.towerId === 'orb' && !targetCity.effectsImmune) {
-      damagePercent += 15 * targetCity.effects.vulnerable;
-    }
-
-    // Relic attack modifiers
-    for (const relicId of attacker.relics) {
-      const hook = RELIC_BEHAVIORS[relicId].modifyAttackDamagePercent;
-      if (hook) {
-        damagePercent += hook({ attacker, defender, tower, targetCity, isSelfReflection });
-      }
-    }
-  }
-
-  let damage = Math.max(0, Math.ceil(baseDamage * Math.max(0, 1 + damagePercent / 100)));
+  
+  let damage = computeAttackDamage({
+    tower,
+    attacker,
+    defender,
+    targetCity,
+    baseDamageOverride: baseDamage,
+    hitKind,
+    isSelfReflection,
+  });
 
   // Critical hits
   let crit: 'none' | 'crit' | 'supercrit' = 'none';
@@ -121,7 +151,7 @@ export function resolveHit(
     if ((defTower.currentDefence ?? 0) > 0) {
       survivingDefences.push(defTower);
     } else {
-      behavior.onDestroyed?.({ city: targetCity, defenceTower: defTower });
+      behavior.onDestroyed?.({ city: targetCity, defenceTower: defTower, owner: defender, state });
     }
   }
 
@@ -133,11 +163,11 @@ export function resolveHit(
     if (targetCity.health === 0) {
       targetCity.income = 0;
       targetCity.towers = [];
-      targetCity.effects = { vulnerable: 0, purified: 0, shattered: 0 };
+      targetCity.effects = { vulnerable: 0, purified: 0, shattered: 0, pulse: 0 };
     }
   }
 
-  // Note: Cannon calls afterAttack once per Cannon use; single-target attacks call it here
+  // Note: Cannon calls afterAttack once per Cannon use, single-target attacks call it here
   if (tower && tower.towerId !== 'cannon' && !isSelfReflection) {
     for (const relicId of attacker.relics) {
       RELIC_BEHAVIORS[relicId].afterAttack?.({

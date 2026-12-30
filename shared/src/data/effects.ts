@@ -26,6 +26,12 @@ export const EFFECTS: Record<EffectId, EffectDefinition> = {
     maxStacks: 1,
     description: '+5% Income to this city. Decays by 1 stack each day.',
   },
+  pulse: {
+    id: 'pulse',
+    name: 'Pulse',
+    maxStacks: 10,
+    description: '+10% Income to a single city and +5% IDR. Stat boost can only stack once, while Effect decays by 1 everyday.'
+  }
 };
 
 export function createEmptyEffects(): CityEffects {
@@ -33,5 +39,6 @@ export function createEmptyEffects(): CityEffects {
     vulnerable: 0,
     purified: 0,
     shattered: 0,
+    pulse: 0,
   };
 }

@@ -5,6 +5,7 @@ import {
   ALL_CITY_COLOURS,
   ALL_RELIC_IDS,
   ALL_TOWER_IDS,
+  DEFAULT_MATCH_CONFIG,
   ClientDraftView,
   DraftPlayerPublic,
   DraftStage,
@@ -23,7 +24,7 @@ import { toPlayerView } from '../engine/sanitize.js';
 import { IMatchRepository, IUserRepository } from '../repositories/interfaces.js';
 import { previewTowerTargets } from '../engine/preview.js';
 
-interface DraftPlayerState extends DraftPlayerPublic {}
+interface DraftPlayerState extends DraftPlayerPublic { }
 
 interface ActiveRoom {
   id: string;
@@ -53,12 +54,15 @@ function pickRandom<T>(items: T[]): T {
   return items[Math.floor(Math.random() * items.length)];
 }
 
-function clampConfig(raw: MatchConfig): MatchConfig {
+function clampConfig(raw: Partial<MatchConfig>): MatchConfig {
+  const merged = { ...DEFAULT_MATCH_CONFIG, ...raw };
   return {
-    gamemode: raw.gamemode === 'random' ? 'random' : 'classic',
-    citiesLimit: Math.min(ALL_CITY_COLOURS.length, Math.max(1, Math.floor(raw.citiesLimit || 3))),
-    towersLimit: Math.min(ALL_TOWER_IDS.length, Math.max(1, Math.floor(raw.towersLimit || 5))),
-    relicsLimit: Math.min(ALL_RELIC_IDS.length, Math.max(0, Math.floor(raw.relicsLimit ?? 3))),
+    ...merged,
+    gamemode: merged.gamemode === 'random' ? 'random' : 'classic',
+    citiesLimit: Math.min(ALL_CITY_COLOURS.length, Math.max(1, Math.floor(merged.citiesLimit))),
+    towersLimit: Math.min(ALL_TOWER_IDS.length, Math.max(1, Math.floor(merged.towersLimit))),
+    relicsLimit: Math.min(ALL_RELIC_IDS.length, Math.max(0, Math.floor(merged.relicsLimit))),
+    allowSellTowers: Boolean(merged.allowSellTowers),
   };
 }
 
@@ -72,7 +76,7 @@ export class RoomManager {
     private readonly io: Server,
     private readonly userRepo: IUserRepository,
     private readonly matchRepo: IMatchRepository
-  ) {}
+  ) { }
 
   registerConnection(socket: Socket): void {
     const { userId, username } = socket.data.user as { userId: string; username: string };
@@ -435,7 +439,7 @@ export class RoomManager {
         ack?.({ ok: true, previews });
       }
     );
-    
+
     socket.on('battle:action', (action: GameAction, ack?: (res: AckResponse) => void) => {
       const room = this.getRoomForUser(userId);
       if (!room || room.phase !== 'battle' || !room.gameState) {
@@ -683,7 +687,9 @@ export class RoomManager {
     room.gameState = createGame(
       room.id,
       { userId: p1.userId, username: p1.username, cities: p1.cities, kitTowers: p1.towers, relics: p1.relics },
-      { userId: p2.userId, username: p2.username, cities: p2.cities, kitTowers: p2.towers, relics: p2.relics }
+      { userId: p2.userId, username: p2.username, cities: p2.cities, kitTowers: p2.towers, relics: p2.relics },
+      Math.random,
+      room.config
     );
 
     this.scheduleBattleTurnTimer(room);
@@ -720,7 +726,7 @@ export class RoomManager {
         days: room.gameState.day,
         reason: room.gameState.winReason,
       });
-      await this.userRepo.recordMatchOutcome(winnerId, loserId, 25, 10);
+      // await this.userRepo.recordMatchOutcome(winnerId, loserId, 25, 10);
     } catch (err) {
       console.error('Failed to persist match outcome:', err);
     }

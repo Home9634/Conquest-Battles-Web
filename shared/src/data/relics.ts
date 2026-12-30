@@ -44,6 +44,36 @@ export const RELICS: Record<RelicId, RelicDefinition> = {
     region: 'Wxchihn',
     description: 'Boosters stack up to 4 times. Each Booster owned (max 8) gives Guns +10% Damage and +4% Self-Damage.',
   },
+  corruption: {
+    id: 'corruption',
+    name: 'Relic of Corruption',
+    region: 'Seven',
+    description: 'Every 2nd Gun and Axe attack deals an additional attack of [17 + 7% of the attacked City\'s Remaining Base Health] Damage to its Base Health, ignoring Defence and Incoming Damage Reduction, on the targeted city.'
+  },
+  magic: {
+    id: 'magic',
+    name: 'Relic of Magic',
+    region: 'Everland',
+    description: 'For every stack of "Vulnerable" on all Cities of an enemy, Orbs gain +5% Increased Damage to all Cities of the enemy. Additionally, after each Orb attack, amount of "Vulnerable" stacks obtained for that attack has a 50% chance to be doubled.'
+  },
+  growth: {
+    id: 'growth',
+    name: 'Relic of Growth',
+    region: 'Green',
+    description: 'Beanstalks have a 100% chance of deflecting Incoming Damage. For every Beanstalk owned, Gardens gain +[10 × Number of Beanstalks]% Increased Healing and Income. Caps at +50% Increased Healing and Income.'
+  },
+  cleansing: {
+    id: 'cleansing',
+    name: 'Relic of Cleansing',
+    region: 'Koru',
+    description: 'Each City gains +[3 x Peace Energy]% Increased Base Health. Caps at +60% Increased Base Health.'
+  },
+  glitching: {
+    id: 'glitching',
+    name: 'Relic of Glitching',
+    region: 'XV',
+    description: 'Forcefields have a 30% chance not to break. This effect can only work once a day. Each Forcefield can be protected in this effect only once. After breaking, gives "Pulse" effect to the City.'
+  }
 };
 
 export const ALL_RELIC_IDS: RelicId[] = Object.keys(RELICS) as RelicId[];

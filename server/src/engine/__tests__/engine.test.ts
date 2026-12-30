@@ -176,3 +176,51 @@ test('Preview simulates Gun self-damage & Cannon splash without mutating real st
   assert.equal(state.players.p2.cities[0].health, 1000);
   assert.equal(state.players.p1.cities[0].health, 1000);
 });
+
+test('Booster applies once and stacks additively with Relics (and does not boost Gun self-damage)', () => {
+  const state = setupTwoPlayerGame(); // p1 has darkness, smoke, ruin
+  state.day = 2;
+  state.players.p1.money = 5000;
+
+  applyGameAction(state, 'p1', { type: 'BUY_TOWER', towerId: 'axe' });
+  applyGameAction(state, 'p1', { type: 'BUY_TOWER', towerId: 'booster' });
+  const axe = state.players.p1.inventory[0];
+  const booster = state.players.p1.inventory[1];
+
+  applyGameAction(state, 'p1', {
+    type: 'USE_TOWER',
+    towerInstanceId: booster.id,
+    target: { kind: 'inventory_tower', towerInstanceId: axe.id },
+  });
+
+  // Axe (380) + Booster (15%) + Darkness (20%) = ceil(380 * 1.35) = 513
+  applyGameAction(
+    state,
+    'p1',
+    { type: 'USE_TOWER', towerInstanceId: axe.id, target: { kind: 'enemy_city', cityId: 'red' } },
+    () => 0.9999
+  );
+  assert.equal(state.players.p2.cities[0].health, 1000 - 513);
+
+  // p2 ends turn so p1 can fire a boosted Gun
+  applyGameAction(state, 'p2', { type: 'END_TURN' });
+  applyGameAction(state, 'p1', { type: 'BUY_TOWER', towerId: 'gun' });
+  applyGameAction(state, 'p1', { type: 'BUY_TOWER', towerId: 'booster' });
+  const gun = state.players.p1.inventory[0];
+  const booster2 = state.players.p1.inventory[1];
+
+  applyGameAction(state, 'p1', {
+    type: 'USE_TOWER',
+    towerInstanceId: booster2.id,
+    target: { kind: 'inventory_tower', towerInstanceId: gun.id },
+  });
+
+  applyGameAction(
+    state,
+    'p1',
+    { type: 'USE_TOWER', towerInstanceId: gun.id, target: { kind: 'enemy_city', cityId: 'green' } },
+    () => 0.9999
+  );
+  // Gun self-damage stays 30 (only boosted by Ruin if any; here 2 boosters bought = +8% => ceil(30*1.08)=33)
+  assert.equal(state.players.p1.cities[0].health, 1000 - 33);
+});

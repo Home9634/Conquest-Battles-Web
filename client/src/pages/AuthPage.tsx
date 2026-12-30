@@ -43,7 +43,7 @@ export function AuthPage() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="e.g. commander_1"
+              placeholder="e.g. thejoe"
               required
               className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none text-sm"
             />

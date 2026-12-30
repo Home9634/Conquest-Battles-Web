@@ -9,12 +9,15 @@ import {
   TOWERS,
   TowerId
 } from '@conquest/shared';
-import { getTowerStat, getTotalCityIncomeBoostPercent } from './modifiers.js';
+import { getTowerStat, getTotalCityIncomeBoostPercent, computeTowerHealing, computeTowerIncome } from './modifiers.js';
 import { getTowerCost } from './actions.js'
 import { RELIC_BEHAVIORS } from './relics.js';
+import { computeAttackDamage } from './battle.js';
+import { getCityIncomeBoostPercent } from './stats.js';
 
 function toTowerView(
   tower: TowerInstance,
+  owner: PlayerBattleState,
   cityBoostPercent = 0,
   purifiedPercent = 0
 ): ClientTowerView {
@@ -24,15 +27,20 @@ function toTowerView(
     towerId: tower.towerId,
     worth: getTowerStat(tower, 'worth'),
     modifiers: [...tower.modifiers],
-    computedDamage: def.stats.baseDamage !== undefined ? getTowerStat(tower, 'damage') : undefined,
+    computedDamage:
+      def.stats.baseDamage !== undefined
+        ? owner
+          ? computeAttackDamage({ tower, attacker: owner })
+          : getTowerStat(tower, 'damage')
+        : undefined,
     computedBonusDamage:
       def.stats.bonusDamage !== undefined ? getTowerStat(tower, 'bonusDamage') : undefined,
     computedDefence: def.stats.defence !== undefined ? getTowerStat(tower, 'defence') : undefined,
     currentDefence: tower.currentDefence,
     computedIncome:
-      def.stats.income !== undefined ? getTowerStat(tower, 'income', cityBoostPercent) : undefined,
+      def.stats.income !== undefined ? computeTowerIncome(tower, owner, cityBoostPercent) : undefined,
     computedHealing:
-      def.stats.healing !== undefined ? getTowerStat(tower, 'healing', purifiedPercent) : undefined,
+      def.stats.healing !== undefined ? computeTowerHealing(tower, owner, purifiedPercent) : undefined,
   };
 }
 
@@ -41,7 +49,7 @@ function toCityView(
   owner: PlayerBattleState,
   day: number
 ): ClientCityView {
-  let cityBoostPercent = getTotalCityIncomeBoostPercent(city);
+  let cityBoostPercent = getCityIncomeBoostPercent(city, owner, day);
   for (const relicId of owner.relics) {
     const hook = RELIC_BEHAVIORS[relicId].modifyCityIncomePercent;
     if (hook) cityBoostPercent += hook(city, owner, day);
@@ -57,7 +65,7 @@ function toCityView(
     income: city.income,
     countsForElimination: city.countsForElimination,
     effectsImmune: city.effectsImmune,
-    towers: city.towers.map((t) => toTowerView(t, cityBoostPercent, purifiedPercent)),
+    towers: city.towers.map((t) => toTowerView(t, owner, cityBoostPercent, purifiedPercent)),
     effects: { ...city.effects },
   };
 }
@@ -66,6 +74,12 @@ export function toPlayerView(state: GameState, playerId: string): ClientGameView
   const opponentId = state.playerOrder[0] === playerId ? state.playerOrder[1] : state.playerOrder[0];
   const you = state.players[playerId];
   const opp = state.players[opponentId];
+  const {
+    players: _players,
+    playerOrder: _playerOrder,
+    firstToEndPlayerId: _firstToEnd,
+    ...publicState
+  } = state;
 
   const kitCosts: Partial<Record<TowerId, number>> = {};
   for (const towerId of you.kitTowers) {
@@ -73,9 +87,8 @@ export function toPlayerView(state: GameState, playerId: string): ClientGameView
   }
 
   return {
-    id: state.id,
-    day: state.day,
-    turnPlayerId: state.turnPlayerId,
+    ...publicState,
+    log: state.log.slice(-25),
     you: {
       userId: you.userId,
       username: you.username,
@@ -84,7 +97,7 @@ export function toPlayerView(state: GameState, playerId: string): ClientGameView
       relics: [...you.relics],
       relicCounters: { ...you.relicCounters },
       money: you.money,
-      inventory: you.inventory.map((t) => toTowerView(t)),
+      inventory: you.inventory.map((t) => toTowerView(t, you)),
       stash: { ...you.stash },
       healing: you.healing,
       maxHealing: you.maxHealing,
@@ -114,9 +127,6 @@ export function toPlayerView(state: GameState, playerId: string): ClientGameView
       critRate: opp.critRate,
       superCritRate: opp.superCritRate,
       endedDay: opp.endedDay,
-    },
-    winnerId: state.winnerId,
-    winReason: state.winReason,
-    log: state.log.slice(-25),
+    }
   };
 }

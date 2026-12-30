@@ -3,6 +3,7 @@ import {
   PlayerBattleState,
   StatModifier,
   StatType,
+  TowerId,
   TowerInstance,
   TOWERS
 } from '@conquest/shared';
@@ -81,5 +82,39 @@ export function getTotalCityIncomeBoostPercent(city: CityState): number {
   let boost = 0;
   if (city.effects.purified > 0) boost += 20 * city.effects.purified;
   if (city.effects.shattered > 0) boost += 5;
+  if (city.effects.pulse > 0) boost += 10;
   return boost;
+}
+
+export function countOwnedTowers(player: PlayerBattleState, towerId: TowerId): number {
+  let count = player.inventory.filter((t) => t.towerId === towerId).length;
+  for (const city of player.cities) {
+    if (city.health <= 0) continue;
+    count += city.towers.filter((t) => t.towerId === towerId).length;
+  }
+  return count;
+}
+
+export function computeTowerIncome(
+  tower: TowerInstance,
+  owner: PlayerBattleState,
+  cityBoostPercent = 0
+): number {
+  let extraPercent = cityBoostPercent;
+  if (tower.towerId === 'garden' && owner.relics.includes('growth')) {
+    extraPercent += Math.min(5, countOwnedTowers(owner, 'beanstalk')) * 10;
+  }
+  return getTowerStat(tower, 'income', extraPercent);
+}
+
+export function computeTowerHealing(
+  tower: TowerInstance,
+  owner: PlayerBattleState,
+  purifiedPercent = 0
+): number {
+  let extraPercent = purifiedPercent;
+  if (tower.towerId === 'garden' && owner.relics.includes('growth')) {
+    extraPercent += Math.min(5, countOwnedTowers(owner, 'beanstalk')) * 10;
+  }
+  return getTowerStat(tower, 'healing', extraPercent);
 }

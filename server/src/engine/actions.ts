@@ -1,4 +1,4 @@
-import { CITIES, TOWERS, createEmptyEffects } from '@conquest/shared';
+import { CITIES, TOWERS, DEFAULT_MATCH_CONFIG, createEmptyEffects, MatchConfig } from '@conquest/shared';
 import {
   CityState,
   GameAction,
@@ -55,7 +55,8 @@ export function createGame(
   gameId: string,
   p1: CreatePlayerDraftInput,
   p2: CreatePlayerDraftInput,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  config: Partial<MatchConfig> = {}
 ): GameState {
   const makePlayer = (input: CreatePlayerDraftInput): PlayerBattleState => {
     const cities = input.cities.map(buildCity);
@@ -89,6 +90,7 @@ export function createGame(
   const state: GameState = {
     id: gameId,
     day: 1,
+    config: { ...DEFAULT_MATCH_CONFIG, ...config },
     turnPlayerId: firstTurn,
     firstToEndPlayerId: null,
     players: {
@@ -293,6 +295,9 @@ export function applyGameAction(
   }
 
   if (action.type === 'SELL_TOWER') {
+    if (!state.config.allowSellTowers) {
+      return { ok: false, error: 'Selling towers is disabled in this match.' };
+    }
     const idx = player.inventory.findIndex((t) => t.id === action.towerInstanceId);
     if (idx === -1) {
       return { ok: false, error: 'Tower not found in inventory.' };

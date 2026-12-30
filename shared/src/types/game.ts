@@ -1,6 +1,24 @@
 export type StarterCityColour = 'red' | 'green' | 'yellow' | 'pink' | 'blue';
 export type CityId = StarterCityColour | 'market';
 
+export type Gamemode = 'classic' | 'random';
+
+export interface MatchConfig {
+  gamemode: Gamemode;
+  citiesLimit: number;  // 1..5
+  towersLimit: number;  // 1..10
+  relicsLimit: number;  // 0..6
+  allowSellTowers: boolean;
+}
+
+export const DEFAULT_MATCH_CONFIG: MatchConfig = {
+  gamemode: 'classic',
+  citiesLimit: 3,
+  towersLimit: 5,
+  relicsLimit: 3,
+  allowSellTowers: false,
+};
+
 export type TowerId =
   | 'gun'
   | 'cannon'
@@ -12,7 +30,8 @@ export type TowerId =
   | 'generator'
   | 'garden'
   | 'booster'
-  | 'purifier';
+  | 'purifier'
+  ;
 
 export type TowerCategory = 'offence' | 'defence' | 'income' | 'support';
 
@@ -20,11 +39,17 @@ export type RelicId =
   | 'darkness'
   | 'tranquility'
   | 'wonder'
+  | 'corruption'
   | 'smoke'
   | 'winter'
-  | 'ruin';
+  | 'magic'
+  | 'growth'
+  | 'ruin'
+  | 'cleansing'
+  | 'glitching'
+  ;
 
-export type EffectId = 'vulnerable' | 'purified' | 'shattered';
+export type EffectId = 'vulnerable' | 'purified' | 'shattered' | 'pulse';
 
 export type CityEffects = Record<EffectId, number>;
 
@@ -41,7 +66,8 @@ export interface StatModifier {
 export type TowerCustomState =
   | { kind: 'mirage'; baseHealth: number; baseIncome: number }
   | { kind: 'dewdrop'; charges: number }
-  | { kind: 'artwork'; daysGrown: number };
+  | { kind: 'artwork'; daysGrown: number }
+  | { kind: 'forcefield'; glitchProtected: boolean };
 
 export interface TowerInstance {
   id: string;
@@ -92,6 +118,7 @@ export interface PlayerBattleState {
 export interface GameState {
   id: string;
   day: number;
+  config: MatchConfig;
   turnPlayerId: string;
   firstToEndPlayerId: string | null;
   players: Record<string, PlayerBattleState>;
@@ -165,15 +192,9 @@ export interface PlayerPublicView extends Omit<OpponentPublicView, 'inventoryCou
   dailyUses: Partial<Record<TowerId, number>>;
 }
 
-export interface ClientGameView {
-  id: string;
-  day: number;
-  turnPlayerId: string;
+export interface ClientGameView extends Omit<GameState, 'players' | 'playerOrder' | 'firstToEndPlayerId'> {
   you: PlayerPublicView;
   opponent: OpponentPublicView;
-  winnerId: string | null;
-  winReason: 'eliminated' | 'resign' | null;
-  log: string[];
 }
 
 

@@ -1,18 +1,9 @@
-import { ClientGameView, RelicId, StarterCityColour, TargetPreview, TowerId } from './game.js';
+import { ClientGameView, MatchConfig, RelicId, StarterCityColour, TargetPreview, TowerId } from './game.js';
 
 export interface LobbyPlayer {
   userId: string;
   username: string;
   inGame: boolean;
-}
-
-export type Gamemode = 'classic' | 'random';
-
-export interface MatchConfig {
-  gamemode: Gamemode;
-  citiesLimit: number;  // 1..5
-  towersLimit: number;  // 1..10
-  relicsLimit: number;  // 0..6
 }
 
 export interface PendingChallenge {

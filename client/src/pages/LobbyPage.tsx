@@ -1,15 +1,8 @@
 import { useState } from 'react';
-import { LobbyPlayer, MatchConfig } from '@conquest/shared';
+import { DEFAULT_MATCH_CONFIG, LobbyPlayer, MatchConfig } from '@conquest/shared';
 import { Countdown } from '../components/Countdown';
 import { useAuth } from '../context/AuthContext';
 import { useGame } from '../context/GameContext';
-
-const DEFAULT_CONFIG: MatchConfig = {
-  gamemode: 'classic',
-  citiesLimit: 3,
-  towersLimit: 5,
-  relicsLimit: 3,
-};
 
 export function LobbyPage() {
   const { user, logout } = useAuth();
@@ -24,7 +17,7 @@ export function LobbyPage() {
   } = useGame();
 
   const [challengeTarget, setChallengeTarget] = useState<LobbyPlayer | null>(null);
-  const [config, setConfig] = useState<MatchConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<MatchConfig>(DEFAULT_MATCH_CONFIG);
 
   if (!user) return null;
 
@@ -174,6 +167,14 @@ export function LobbyPage() {
                 className="w-full bg-neutral-950 border border-neutral-700 px-2 py-1"
               />
             </label>
+            <label className="flex items-center gap-2 text-xs text-neutral-300 col-span-2 sm:col-span-4">
+              <input
+                type="checkbox"
+                checked={config.allowSellTowers}
+                onChange={(e) => setConfig({ ...config, allowSellTowers: e.target.checked })}
+              />
+              Allow selling towers (Custom rule)
+            </label>
           </div>
           <div className="flex gap-2">
             <button
@@ -196,7 +197,7 @@ export function LobbyPage() {
         <div className="text-sm font-medium">Online Players ({otherPlayers.length})</div>
         {otherPlayers.length === 0 ? (
           <div className="text-xs text-neutral-500">
-            No other players online. (Open an incognito tab to test 1v1 locally.)
+            No other players online.
           </div>
         ) : (
           <ul className="divide-y divide-neutral-800 text-sm">

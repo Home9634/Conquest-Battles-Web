@@ -8,7 +8,7 @@ import {
   EFFECTS,
   TOWERS,
 } from '@conquest/shared';
-import { countModifierSource, getTowerStat } from './modifiers.js';
+import { countModifierSource, getTowerStat, getTowerBaseStat } from './modifiers.js';
 import { RELIC_BEHAVIORS } from './relics.js';
 
 export type HitKind = 'direct' | 'splash' | 'effect' | 'reflection';
@@ -57,6 +57,8 @@ export interface IncomingHitResult {
 export interface DestroyedTowerContext {
   city: CityState;
   defenceTower: TowerInstance;
+  owner: PlayerBattleState;
+  state: GameState;
 }
 
 export interface TowerBehavior {
@@ -112,7 +114,7 @@ function singleTargetAttack(ctx: UseTowerContext): UseTowerResult {
     return { ok: false, error: 'Invalid or destroyed enemy city.' };
   }
 
-  const baseDamage = getTowerStat(ctx.tower, 'damage');
+  const baseDamage = getTowerBaseStat(ctx.tower, 'damage');
   const res = ctx.resolveHit({
     attacker: ctx.player,
     defender: ctx.opponent,
@@ -223,7 +225,7 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
         return { ok: false, error: 'No living enemy cities.' };
       }
 
-      const splitBase = Math.ceil(getTowerStat(ctx.tower, 'damage') / livingEnemyCities.length);
+      const splitBase = Math.ceil(getTowerBaseStat(ctx.tower, 'damage') / livingEnemyCities.length);
       let totalRaw = 0;
 
       // Note: Cannon smoke charge increments once per Cannon use, not per city hit
@@ -275,7 +277,11 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
 
       const result = singleTargetAttack(ctx);
       if (result.ok && city.health > 0 && !city.effectsImmune) {
-        city.effects.vulnerable = Math.min(EFFECTS.vulnerable.maxStacks, city.effects.vulnerable + 1);
+        const stacks = ctx.player.relics.includes('magic') && ctx.rng() < 0.5 ? 2 : 1;
+        city.effects.vulnerable = Math.min(
+          EFFECTS.vulnerable.maxStacks,
+          city.effects.vulnerable + stacks
+        );
       }
       return result;
     },
@@ -284,13 +290,35 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
   forcefield: {
     id: 'forcefield',
     onUse: (ctx) => placeFriendlyTower(ctx, 'defence'),
-    onIncomingHit: ({ defenceTower, damage, hitKind }) => {
+    onIncomingHit: ({ defenceTower, damage, hitKind, defender, rng }) => {
       if (hitKind === 'splash' || hitKind === 'effect') {
         return { remainingDamage: 0, negateOverflow: true };
       }
-      defenceTower.currentDefence = 0;
+
+      let breaks = true;
+      if (defender.relics.includes('glitching')) {
+        if (!defenceTower.custom) {
+          defenceTower.custom = { kind: 'forcefield', glitchProtected: false };
+        }
+        if (defenceTower.custom.kind === 'forcefield' && !defenceTower.custom.glitchProtected) {
+          let chance = 30;
+          if (rng() * 100 < chance) {
+            defenceTower.custom.glitchProtected = true;
+            breaks = false;
+          }
+        }
+      }
+
+      if (breaks) {
+        defenceTower.currentDefence = 0;
+      }
       return { remainingDamage: 0, negateOverflow: true };
     },
+    onDestroyed: ({ city, owner }) => {
+      if (owner.relics.includes('glitching') && !city.effectsImmune) {
+        city.effects.pulse = Math.min(EFFECTS.pulse.maxStacks, city.effects.pulse + 1);
+      }
+    }
   },
 
   wall: {
@@ -310,8 +338,12 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
       let remaining = damage;
 
       if (hitKind !== 'reflection' && damage > 0) {
-        const chance = TOWERS.beanstalk.stats.chance ?? 50;
+        let chance = TOWERS.beanstalk.stats.chance ?? 50;
         const reflectionPct = TOWERS.beanstalk.stats.reflection ?? 10;
+
+        if (defender.relics.includes('growth')) {
+          chance = 100;
+        }
 
         if (rng() * 100 < chance) {
           const reflected = Math.ceil((damage * reflectionPct) / 100);

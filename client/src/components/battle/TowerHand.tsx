@@ -11,6 +11,7 @@ interface Props {
   selectedTowerId: string | null;
   targetingMode: 'none' | 'city' | 'inventory_offence';
   hoveredInventoryDelta?: InventoryTowerPreviewDelta;
+  allowSellTowers: boolean;
   onPickTower: (towerId: string) => void;
   onTargetInventoryTower: (targetTowerId: string) => void;
   onHoverInventoryTarget: (target: UseTarget | null) => void;
@@ -24,6 +25,7 @@ export function TowerHand({
   selectedTowerId,
   targetingMode,
   hoveredInventoryDelta,
+  allowSellTowers,
   onPickTower,
   onTargetInventoryTower,
   onHoverInventoryTarget,
@@ -85,15 +87,14 @@ export function TowerHand({
                     onPickTower(t.id);
                   }
                 }}
-                className={`border p-2 w-44 text-xs space-y-1 select-none ${
-                  isSelected
+                className={`border p-2 w-44 text-xs space-y-1 select-none ${isSelected
                     ? 'border-neutral-200 bg-neutral-800'
                     : isBoostTarget
-                    ? 'border-neutral-400 bg-neutral-800/80 cursor-pointer'
-                    : isMyTurn
-                    ? 'border-neutral-700 bg-neutral-950 hover:bg-neutral-800/60 cursor-pointer'
-                    : 'border-neutral-800 bg-neutral-950 opacity-75'
-                }`}
+                      ? 'border-neutral-400 bg-neutral-800/80 cursor-pointer'
+                      : isMyTurn
+                        ? 'border-neutral-700 bg-neutral-950 hover:bg-neutral-800/60 cursor-pointer'
+                        : 'border-neutral-800 bg-neutral-950 opacity-75'
+                  }`}
               >
                 <div className="flex justify-between font-medium">
                   <span>{def.name}</span>
@@ -120,19 +121,21 @@ export function TowerHand({
                   </div>
                 )}
 
-                <div className="pt-1 flex justify-end">
-                  <button
-                    type="button"
-                    disabled={!isMyTurn}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSellTower(t.id);
-                    }}
-                    className="px-2 py-0.5 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
-                  >
-                    Sell (${t.worth})
-                  </button>
-                </div>
+                {allowSellTowers && (
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={!isMyTurn}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSellTower(t.id);
+                      }}
+                      className="px-2 py-0.5 border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
+                    >
+                      Sell (${t.worth})
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}

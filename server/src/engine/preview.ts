@@ -174,9 +174,12 @@ export function previewTowerTargets(
       const hasBeanstalk = affectedOpponentCities.some((c) =>
         c.towers.some((t) => t.towerId === 'beanstalk' && (t.currentDefence ?? 0) > 0)
       );
-      if (hasBeanstalk) {
+      if (hasBeanstalk && !opponent.relics.includes('growth')) {
         rngNotes.push('50% Beanstalk deflect (10%)');
       }
+    }
+    if (tower.towerId === 'orb' && player.relics.includes('magic')) {
+      rngNotes.push('50% x2 Vulnerable');
     }
 
     return {

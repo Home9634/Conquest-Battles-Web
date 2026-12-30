@@ -1,4 +1,4 @@
-import { GameState, PlayerBattleState } from '@conquest/shared';
+import { CityState, GameState, PlayerBattleState } from '@conquest/shared';
 import { getTowerStat, getTotalCityIncomeBoostPercent } from './modifiers.js';
 import { RELIC_BEHAVIORS } from './relics.js';
 
@@ -31,18 +31,33 @@ export function recalculatePlayerStats(
   player: PlayerBattleState,
   opponent: PlayerBattleState
 ): void {
-  // 1. Income per city (additive percent stacking)
+
+  // Base Health Scaling
+  if (player.relics.includes('cleansing')) {
+    const newBuffPercent = Math.min(60, player.peaceEnergy * 3);
+
+    for (const city of player.cities) {
+      if (city.health <= 0 || !city.countsForElimination) continue;
+      if (city.healthBuff === newBuffPercent) continue;
+
+      // Strip previous buff to recover original base HP, then apply new buff
+      const originalMax = Math.round(city.maxHealth / (1 + city.healthBuff / 100));
+      const newMax = Math.ceil(originalMax * (1 + newBuffPercent / 100));
+
+      city.health += newMax - city.maxHealth;
+      city.maxHealth = newMax;
+      city.healthBuff = newBuffPercent;
+    }
+  }
+
+  // Income per city (additive percent stacking)
   for (const city of player.cities) {
     if (city.health <= 0) {
       city.income = 0;
       continue;
     }
 
-    let cityBoostPercent = getTotalCityIncomeBoostPercent(city);
-    for (const relicId of player.relics) {
-      const hook = RELIC_BEHAVIORS[relicId].modifyCityIncomePercent;
-      if (hook) cityBoostPercent += hook(city, player, state.day);
-    }
+    let cityBoostPercent = getCityIncomeBoostPercent(city, player, state.day);
 
     city.incomeBoost = cityBoostPercent;
     let totalIncome = Math.ceil(city.baseIncome * (1 + cityBoostPercent / 100));
@@ -55,7 +70,7 @@ export function recalculatePlayerStats(
     city.income = totalIncome;
   }
 
-  // 2. Daily Healing capacity (from placed Gardens + Purified buff)
+  // Daily Healing capacity (from placed Gardens + Purified buff)
   let newMaxHealing = 0;
   for (const city of player.cities) {
     if (city.health <= 0 || !city.countsForElimination) continue;
@@ -71,14 +86,18 @@ export function recalculatePlayerStats(
   const addedHealing = Math.max(0, newMaxHealing - player.maxHealing);
   player.maxHealing = newMaxHealing;
   player.healing += addedHealing;
+  player.healing = Math.min(player.healing, player.maxHealing);
 
   distributeHealingPool(player);
 
-  // 3. IDR (from Peace Energy + Relics)
+  // IDR (from Peace Energy + Relics)
   let idr = Math.min(40, Math.ceil(0.1 * Math.pow(player.peaceEnergy, 2)));
   for (const relicId of player.relics) {
     const hook = RELIC_BEHAVIORS[relicId].modifyIdr;
     if (hook) idr += hook(player, opponent);
+  }
+  for (const city of player.cities) {
+    if (city.effects.pulse > 0) idr += 5;
   }
   player.idr = idr;
 }
@@ -89,4 +108,17 @@ export function recalculateAllStats(state: GameState): void {
   const p2 = state.players[p2Id];
   recalculatePlayerStats(state, p1, p2);
   recalculatePlayerStats(state, p2, p1);
+}
+
+export function getCityIncomeBoostPercent(
+  city: CityState,
+  owner: PlayerBattleState,
+  day: number
+): number {
+  let cityBoostPercent = getTotalCityIncomeBoostPercent(city);
+  for (const relicId of owner.relics) {
+    const hook = RELIC_BEHAVIORS[relicId].modifyCityIncomePercent;
+    if (hook) cityBoostPercent += hook(city, owner, day);
+  }
+  return cityBoostPercent;
 }

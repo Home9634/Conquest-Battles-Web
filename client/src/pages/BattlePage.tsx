@@ -252,6 +252,7 @@ export function BattlePage() {
         selectedTowerId={selectedTowerId}
         targetingMode={targetingMode}
         hoveredInventoryDelta={activePreview?.inventoryDelta}
+        allowSellTowers={view.config.allowSellTowers}
         onPickTower={(id) => void selectOrDragTower(id)}
         onTargetInventoryTower={(targetId) =>
           void executeUse({ kind: 'inventory_tower', towerInstanceId: targetId })

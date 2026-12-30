@@ -3,9 +3,9 @@ import { countDestroyedMainCities, getTotalPlayerDefence } from './modifiers.js'
 
 export interface AttackContext {
   attacker: PlayerBattleState;
-  defender: PlayerBattleState;
+  defender?: PlayerBattleState;
   tower: TowerInstance;
-  targetCity: CityState;
+  targetCity?: CityState;
   isSelfReflection: boolean;
 }
 
@@ -27,7 +27,9 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
     id: 'darkness',
     modifyAttackDamagePercent: ({ tower }) => (tower.towerId === 'axe' ? 20 : 0),
     modifyBonusDamagePercent: ({ tower, targetCity }) =>
-      tower.towerId === 'axe' && targetCity.health < targetCity.maxHealth / 2 ? 30 : 0,
+      tower.towerId === 'axe' && targetCity && targetCity.health < targetCity.maxHealth / 2
+        ? 30
+        : 0,
   },
 
   tranquility: {
@@ -45,6 +47,22 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
       const hasGenerator = city.towers.some((t) => t.towerId === 'generator');
       return hasGenerator ? 20 : 10;
     },
+  },
+
+   corruption: {
+    id: 'corruption',
+    afterAttack: ({ attacker, defender, tower, targetCity }) => {
+      if (!defender || !targetCity) return;
+      if (tower.towerId !== 'gun' && tower.towerId !== 'axe') return;
+      
+      const count = attacker.relicCounters.corruption ?? 0;
+      if (count % 2 === 1) {
+        const extraDamage = 17 + Math.ceil(targetCity.health * 0.07);
+        targetCity.health -= extraDamage;
+        if (targetCity.health < 0) targetCity.health = 0;
+      }
+      attacker.relicCounters.corruption = count + 1;
+    }
   },
 
   smoke: {
@@ -79,6 +97,21 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
       return Math.min(40, Math.ceil(totalDef * 0.02));
     },
   },
+  
+  magic: {
+    id: 'magic',
+    modifyAttackDamagePercent: ({ tower, defender }) => {
+      if (tower.towerId !== 'orb' || !defender) return 0;
+      const totalVulnerable = defender.cities
+        .filter((c) => c.health > 0)
+        .reduce((sum, c) => sum + c.effects.vulnerable, 0);
+      return totalVulnerable * 5;
+    },
+  },
+
+  growth: {
+    id: 'growth',
+  },
 
   ruin: {
     id: 'ruin',
@@ -99,4 +132,13 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
       return (attacker.relicCounters.ruin ?? 0) * 4;
     },
   },
+
+  cleansing: {
+    id: 'cleansing',
+  },
+
+  glitching: {
+    id: 'glitching',
+    
+  }
 };

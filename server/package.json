@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "npm run build -w @conquest/shared && tsc",
+    "build": "tsc -b",
     "start": "node dist/index.js",
     "test": "npm run build && node --test dist/engine/__tests__/*.test.js"
   },
