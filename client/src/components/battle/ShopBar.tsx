@@ -1,4 +1,6 @@
 import { TOWERS, TowerId } from '@conquest/shared';
+import { TOWER_EMOJIS } from '../../assets/gameAssets';
+import { TooltipData } from '../CursorTooltip';
 
 interface Props {
   kitTowers: TowerId[];
@@ -6,13 +8,14 @@ interface Props {
   money: number;
   isMyTurn: boolean;
   onBuy: (towerId: TowerId) => void;
+  onTooltip: (tooltip: TooltipData | null) => void;
 }
 
-export function ShopBar({ kitTowers, kitCosts, money, isMyTurn, onBuy }: Props) {
+export function ShopBar({ kitTowers, kitCosts, money, isMyTurn, onBuy, onTooltip }: Props) {
   return (
-    <section className="border border-neutral-800 bg-neutral-900 p-3 space-y-2">
-      <div className="text-xs font-medium text-neutral-300">Shop (Your Kit)</div>
-      <div className="flex flex-wrap gap-2">
+    <section className="border border-neutral-800 bg-neutral-900 p-2.5 space-y-2">
+      <div className="text-sm font-medium text-neutral-400">Shop</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-1.5">
         {kitTowers.map((towerId) => {
           const def = TOWERS[towerId];
           const cost = kitCosts[towerId] ?? def.cost;
@@ -23,13 +26,22 @@ export function ShopBar({ kitTowers, kitCosts, money, isMyTurn, onBuy }: Props) 
               key={towerId}
               disabled={!isMyTurn || !canAfford}
               onClick={() => onBuy(towerId)}
-              title={def.description}
-              className="border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 disabled:opacity-40 px-3 py-2 text-left text-xs cursor-pointer"
+              onMouseMove={(e) =>
+                onTooltip({
+                  x: e.clientX,
+                  y: e.clientY,
+                  title: `${TOWER_EMOJIS[towerId]} ${def.name}`,
+                  subtitle: `$${cost} · ${def.category}`,
+                  body: def.description,
+                })
+              }
+              onMouseLeave={() => onTooltip(null)}
+              className="border border-neutral-700 bg-neutral-950 hover:bg-neutral-800 disabled:opacity-40 px-2.5 py-1.5 text-left text-sm flex items-center justify-between gap-2 cursor-pointer"
             >
-              <div className="font-medium">
-                {def.name} — ${cost}
-              </div>
-              <div className="text-neutral-400 uppercase">{def.category}</div>
+              <span className="truncate font-medium">
+                {TOWER_EMOJIS[towerId]} {def.name}
+              </span>
+              <span className="text-neutral-300 shrink-0">${cost}</span>
             </button>
           );
         })}
