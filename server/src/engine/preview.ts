@@ -63,6 +63,7 @@ function diffCities(
         incomeAfter: after.income,
         shieldsBroken,
         effectsAdded,
+        customNotes: []
       });
     }
   }
@@ -108,6 +109,8 @@ export function previewTowerTargets(
         targets.push({ kind: 'inventory_tower', towerInstanceId: invTower.id });
       }
     }
+  } else if (def.targetType === 'self') {
+    targets.push({ kind: 'self' });
   }
 
   return targets.map((target) => {
@@ -180,6 +183,73 @@ export function previewTowerTargets(
     }
     if (tower.towerId === 'orb' && player.relics.includes('magic')) {
       rngNotes.push('50% x2 Vulnerable');
+    }
+
+    if (tower.towerId === 'mirage' && target.kind === 'friendly_city') {
+      const minClone = structuredClone(state);
+      const maxClone = structuredClone(state);
+
+      const minRes = applyGameAction(minClone, playerId, { type: 'USE_TOWER', towerInstanceId, target }, () => 0);
+      if (!minRes.ok) {
+        return {
+          target,
+          ok: false,
+          error: minRes.error,
+          cityDeltas: [],
+          idrBefore: player.idr,
+          idrAfter: player.idr,
+          peBefore: player.peaceEnergy,
+          peAfter: player.peaceEnergy,
+          maxHealingBefore: player.maxHealing,
+          maxHealingAfter: player.maxHealing,
+          rngNotes: [],
+        };
+      }
+
+      applyGameAction(maxClone, playerId, { type: 'USE_TOWER', towerInstanceId, target }, () => 0.9999);
+
+      const targetId = target.cityId;
+      const beforeCity = player.cities.find((c) => c.id === targetId)!;
+      const minCity = minClone.players[playerId].cities.find((c) => c.id === targetId)!;
+      const maxCity = maxClone.players[playerId].cities.find((c) => c.id === targetId)!;
+
+      const minHp = minCity.health - beforeCity.health;
+      const maxHp = maxCity.health - beforeCity.health;
+      const minInc = minCity.income - beforeCity.income;
+      const maxInc = maxCity.income - beforeCity.income;
+
+      const beforeDef = totalCityDefence(beforeCity);
+
+      return {
+        target,
+        ok: true,
+        cityDeltas: [
+          {
+            owner: 'you',
+            cityId: beforeCity.id,
+            cityName: beforeCity.name,
+            healthBefore: beforeCity.health,
+            healthAfter: beforeCity.health,
+            defenceBefore: beforeDef,
+            defenceAfter: beforeDef,
+            incomeBefore: beforeCity.income,
+            incomeAfter: beforeCity.income,
+            shieldsBroken: [],
+            effectsAdded: [],
+            customNotes: [
+              `Base HP: +[${minHp}–${maxHp}H]`,
+              `Income: +[$${minInc}–$${maxInc}/d]`,
+            ],
+          },
+        ],
+        idrBefore: player.idr,
+        idrAfter: player.idr,
+        peBefore: player.peaceEnergy,
+        peAfter: player.peaceEnergy,
+        maxHealingBefore: player.maxHealing,
+        maxHealingAfter: player.maxHealing,
+        rngNotes: [],
+      };
     }
 
     return {

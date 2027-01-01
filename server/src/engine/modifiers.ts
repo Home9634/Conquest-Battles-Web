@@ -51,6 +51,8 @@ export function getTowerBaseStat(tower: TowerInstance, stat: StatType): number {
       return def.stats.healing ?? 0;
     case 'worth':
       return def.cost;
+    case 'idrDamageMultiplier':
+      return def.stats.idrDamageMultiplier ?? 0;
   }
 }
 
@@ -100,9 +102,16 @@ export function computeTowerIncome(
   owner: PlayerBattleState,
   cityBoostPercent = 0
 ): number {
+  let city = owner.cities.find((c) => c.towers.some((t) => t.id === tower.id));
   let extraPercent = cityBoostPercent;
   if (tower.towerId === 'garden' && owner.relics.includes('growth')) {
     extraPercent += Math.min(5, countOwnedTowers(owner, 'beanstalk')) * 10;
+  }
+  // Victory relic bonus
+  if (tower.towerId === 'flag' && owner.relics.includes('victory') && city) {
+    if (city.towers.filter((t) => t.towerId === 'flag').length >= 2 && tower.modifiers.every((m) => m.source !== 'flag_decay')) {
+      extraPercent += 20;
+    }
   }
   return getTowerStat(tower, 'income', extraPercent);
 }
@@ -117,4 +126,11 @@ export function computeTowerHealing(
     extraPercent += Math.min(5, countOwnedTowers(owner, 'beanstalk')) * 10;
   }
   return getTowerStat(tower, 'healing', extraPercent);
+}
+
+export function isCityEffectsImmune(city: CityState): boolean {
+  return (
+    city.effectsImmune ||
+    city.towers.some((t) => t.towerId === 'dam' && (t.currentDefence ?? 0) > 0 || t.towerId === 'castle' && (t.currentDefence ?? 0) > 0)
+  );
 }

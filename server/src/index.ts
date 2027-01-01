@@ -7,6 +7,7 @@ import { createContainer } from './container.js';
 import { createLocalAuthRouter } from './auth/localAuthRoutes.js';
 import { socketAuthMiddleware } from './auth/middleware.js';
 import { RoomManager } from './rooms/RoomManager.js';
+import { listAvailableBotModels } from './bot/inferClient.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -28,6 +29,10 @@ app.use(express.json());
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true });
+});
+
+app.get('/api/bot/models', (_req, res) => {
+  res.json({ models: listAvailableBotModels() });
 });
 
 app.use('/api/auth', createLocalAuthRouter(container.userRepo));

@@ -86,9 +86,23 @@ export function toPlayerView(state: GameState, playerId: string): ClientGameView
     kitCosts[towerId] = getTowerCost(you, towerId);
   }
 
+  const kitDamage: Partial<Record<TowerId, number>> = {};
+  for (const towerId of you.kitTowers) {
+    if (TOWERS[towerId].category === 'offence') {
+      kitDamage[towerId] = computeAttackDamage({
+        tower: { id: 'preview', towerId, modifiers: [] },
+        attacker: you,
+        includeChargeBuffs: false,
+      });
+    }
+  }
+
   return {
     ...publicState,
-    log: state.log.slice(-25),
+    log: state.log
+      .filter((entry) => !entry.privateTo || entry.privateTo === playerId)
+      .slice(-25)
+      .map((entry) => entry.text),
     you: {
       userId: you.userId,
       username: you.username,
@@ -109,6 +123,7 @@ export function toPlayerView(state: GameState, playerId: string): ClientGameView
       dailyPurchases: { ...you.dailyPurchases },
       dailyUses: { ...you.dailyUses },
       kitCosts,
+      kitDamage,
     },
     opponent: {
       userId: opp.userId,

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DEFAULT_MATCH_CONFIG, LobbyPlayer, MatchConfig } from '@conquest/shared';
 import { Countdown } from '../components/Countdown';
 import { useAuth } from '../context/AuthContext';
 import { useGame } from '../context/GameContext';
+import { API_URL } from '../services/api';
 
 export function LobbyPage() {
   const { user, logout } = useAuth();
@@ -20,6 +21,22 @@ export function LobbyPage() {
   const [config, setConfig] = useState<MatchConfig>(DEFAULT_MATCH_CONFIG);
 
   if (!user) return null;
+
+  const [botModels, setBotModels] = useState<string[]>(['random']);
+  const [selectedBot, setSelectedBot] = useState('random');
+  const [botGreedy, setBotGreedy] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/bot/models`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.models) && d.models.length > 0) {
+          setBotModels(d.models);
+          setSelectedBot(d.models[d.models.length - 1]);
+        }
+      })
+      .catch(() => { });
+  }, []);
 
   const otherPlayers = lobbyPlayers.filter((p) => p.userId !== user.id);
 
@@ -192,6 +209,37 @@ export function LobbyPage() {
           </div>
         </section>
       )}
+
+      <section className="border border-neutral-800 bg-neutral-900 p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">Practice vs Bot:</span>
+          <select
+            value={selectedBot}
+            onChange={(e) => setSelectedBot(e.target.value)}
+            className="bg-neutral-950 border border-neutral-700 px-2 py-1 text-xs"
+          >
+            {botModels.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+          </select>
+          <label className="text-xs text-neutral-300 flex items-center gap-1">
+            <input type="checkbox" checked={botGreedy} onChange={(e) => setBotGreedy(e.target.checked)} />
+            Greedy
+          </label>
+        </div>
+        <button
+          onClick={() =>
+            emitAck('challenge:bot', {
+              modelName: selectedBot,
+              greedy: botGreedy,
+              config: { ...config },
+            })
+          }
+          className="px-3 py-1 text-xs border border-neutral-600 bg-neutral-800 hover:bg-neutral-700 cursor-pointer"
+        >
+          Fight Bot
+        </button>
+      </section>
 
       <section className="border border-neutral-800 bg-neutral-900 p-3 space-y-2">
         <div className="text-sm font-medium">Online Players ({otherPlayers.length})</div>

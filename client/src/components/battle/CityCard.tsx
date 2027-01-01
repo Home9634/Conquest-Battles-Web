@@ -101,6 +101,11 @@ export function CityCard({
         onHoverEnd();
         onTooltip(null);
       }}
+      onDragLeave={(e) => {
+        e.preventDefault();
+        onHoverEnd();
+        onTooltip(null);
+      }}
       onDragOver={(e) => {
         if (isValidTarget) {
           e.preventDefault();
@@ -230,6 +235,9 @@ export function CityCard({
             {preview.effectsAdded.length > 0 && (
               <div>Effects: {preview.effectsAdded.join(', ')}</div>
             )}
+            {preview.customNotes?.map((note, idx) => (
+                <div key={idx}>{note}</div>
+              ))}
           </div>
         )}
 

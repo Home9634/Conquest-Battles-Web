@@ -7,11 +7,12 @@ export interface AttackContext {
   tower: TowerInstance;
   targetCity?: CityState;
   isSelfReflection: boolean;
+  includeChargeBuffs?: boolean;
 }
 
 export interface RelicBehavior {
   id: RelicId;
-  modifyCost?: (towerId: TowerId, cost: number, buyer: PlayerBattleState) => number;
+  modifyCostDiscountPercent?: (towerId: TowerId, buyer: PlayerBattleState) => number;
   onTowerPurchased?: (tower: TowerInstance, buyer: PlayerBattleState) => void;
   modifyMaxBoosters?: (currentMax: number) => number;
   modifyCityIncomePercent?: (city: CityState, owner: PlayerBattleState, day: number) => number;
@@ -49,12 +50,12 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
     },
   },
 
-   corruption: {
+  corruption: {
     id: 'corruption',
     afterAttack: ({ attacker, defender, tower, targetCity }) => {
       if (!defender || !targetCity) return;
       if (tower.towerId !== 'gun' && tower.towerId !== 'axe') return;
-      
+
       const count = attacker.relicCounters.corruption ?? 0;
       if (count % 2 === 1) {
         const extraDamage = 17 + Math.ceil(targetCity.health * 0.07);
@@ -67,9 +68,9 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
 
   smoke: {
     id: 'smoke',
-    modifyCost: (towerId, cost) => (towerId === 'cannon' ? Math.ceil(cost * 0.88) : cost),
-    modifyAttackDamagePercent: ({ attacker, tower }) => {
-      if (tower.towerId !== 'cannon') return 0;
+    modifyCostDiscountPercent: (towerId) => (towerId === 'cannon' ? 12 : 0),
+    modifyAttackDamagePercent: ({ attacker, tower, includeChargeBuffs }) => {
+      if (tower.towerId !== 'cannon' || !includeChargeBuffs) return 0;
       return (attacker.relicCounters.smoke ?? 0) === 2 ? 25 : 0;
     },
     afterAttack: ({ attacker, tower }) => {
@@ -97,7 +98,7 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
       return Math.min(40, Math.ceil(totalDef * 0.02));
     },
   },
-  
+
   magic: {
     id: 'magic',
     modifyAttackDamagePercent: ({ tower, defender }) => {
@@ -139,6 +140,25 @@ export const RELIC_BEHAVIORS: Record<RelicId, RelicBehavior> = {
 
   glitching: {
     id: 'glitching',
-    
-  }
+  },
+
+  delirium: {
+    id: 'delirium',
+    modifyCostDiscountPercent: (_towerId, buyer) => {
+      const used = buyer.relicCounters.delirium ?? 0;
+      return Math.min(20, used * 2);
+    },
+  },
+
+  colours: {
+    id: 'colours'
+  },
+
+  victory: {
+    id: 'victory',
+  },
+
+  stories: {
+    id: 'stories',
+  },
 };

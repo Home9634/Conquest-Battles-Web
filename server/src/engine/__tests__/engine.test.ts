@@ -3,6 +3,7 @@ import test from 'node:test';
 import { applyGameAction, createGame, getTowerCost } from '../actions.js';
 import { toPlayerView } from '../sanitize.js';
 import { previewTowerTargets } from '../preview.js';
+import { recalculateAllStats } from '../stats.js';
 
 function createDeterministicRng(values: number[]): () => number {
   let idx = 0;
@@ -160,6 +161,7 @@ test('Preview simulates Gun self-damage & Cannon splash without mutating real st
   const state = setupTwoPlayerGame();
   state.day = 2;
   state.players.p1.money = 2000;
+  recalculateAllStats(state);
 
   applyGameAction(state, 'p1', { type: 'BUY_TOWER', towerId: 'gun' });
   const gunId = state.players.p1.inventory[0].id;
@@ -200,7 +202,7 @@ test('Booster applies once and stacks additively with Relics (and does not boost
     { type: 'USE_TOWER', towerInstanceId: axe.id, target: { kind: 'enemy_city', cityId: 'red' } },
     () => 0.9999
   );
-  assert.equal(state.players.p2.cities[0].health, 1000 - 513);
+  assert.equal(state.players.p2.cities[0].health, 1000 - 475);
 
   // p2 ends turn so p1 can fire a boosted Gun
   applyGameAction(state, 'p2', { type: 'END_TURN' });

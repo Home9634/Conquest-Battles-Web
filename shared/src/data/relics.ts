@@ -73,7 +73,31 @@ export const RELICS: Record<RelicId, RelicDefinition> = {
     name: 'Relic of Glitching',
     region: 'XV',
     description: 'Forcefields have a 30% chance not to break. This effect can only work once a day. Each Forcefield can be protected in this effect only once. After breaking, gives "Pulse" effect to the City.'
-  }
+  },
+  delirium: {
+    id: 'delirium',
+    name: 'Relic of Delirium',
+    region: 'Ardeen',
+    description: 'All Mirages gain +30% Increased Base Health and Income. All towers purchased have -[2 × Number of Mirages used]% Decreased Price. Caps at -20% Decreased Price.'
+  },
+  colours: {
+    id: 'colours',
+    name: 'Relic of Colours',
+    region: 'Lyrichia',
+    description: '+[2 × Number of Paintballs used]% Super Crit Rate. Super Crits deal 80% more Damage.'
+  },
+  victory: {
+    id: 'victory',
+    name: 'Relic of Victory',
+    region: 'Hykii',
+    description: 'When there are at least 2 Flags on a City, they gain +20% Income only on the first day. Upon killing a City, all Flags reset their Income to their first day.'
+  },
+  stories: {
+    id: 'stories',
+    name: 'Relic of Stories',
+    region: 'Teksten',
+    description: 'After a Dam is destroyed, creates a Bridge. Bridges have 155 Health. Refunds $50 when destroyed individually, $100 when destroyed together with a Dam and $200 when destroyed together with a Dam and a Castle.'
+  },
 };
 
 export const ALL_RELIC_IDS: RelicId[] = Object.keys(RELICS) as RelicId[];

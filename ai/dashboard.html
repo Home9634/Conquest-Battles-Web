@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Conquest Battles — Bot Studio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0a0a0a; color: #e5e5e5; font-size: 14px; }
+    header { padding: 12px 18px; border-bottom: 1px solid #262626; display: flex; justify-content: space-between; align-items: center; background: #121212; }
+    main { display: grid; grid-template-columns: 340px 1fr; gap: 14px; padding: 14px; min-height: calc(100vh - 49px); }
+    .panel { border: 1px solid #262626; background: #141414; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    h2 { margin: 0; font-size: 14px; color: #a3a3a3; text-transform: uppercase; letter-spacing: 0.04em; }
+    button, input, select, textarea { background: #0a0a0a; color: #e5e5e5; border: 1px solid #404040; padding: 6px 10px; font-size: 13px; }
+    button { cursor: pointer; background: #262626; }
+    button:hover { background: #333; }
+    button.danger { border-color: #7f1d1d; color: #fca5a5; }
+    .model-card { border: 1px solid #262626; background: #0d0d0d; padding: 10px; cursor: pointer; }
+    .model-card.active { border-color: #d4d4d4; background: #1b1b1b; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; }
+    .muted { color: #8a8a8a; font-size: 12px; }
+    .warn { color: #fbbf24; font-size: 12px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    canvas { width: 100%; height: 180px; background: #0a0a0a; border: 1px solid #262626; }
+    pre { margin: 0; background: #0a0a0a; border: 1px solid #262626; padding: 10px; max-height: 280px; overflow-y: auto; font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #262626; padding: 6px 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>Conquest Battles — Bot Studio</strong> <span id="engineInfo" class="muted"></span></div>
+    <div class="row">
+      <label class="muted">Tournament games/pair: <input id="tourneyGames" type="number" value="20" min="4" max="60" style="width:65px" /></label>
+      <button onclick="runTournament()">Run Elo Tournament</button>
+      <button onclick="loadModels()">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left: Models List -->
+    <section class="panel">
+      <div class="between">
+        <h2>Saved Models</h2>
+        <span id="modelCount" class="muted"></span>
+      </div>
+      <div id="modelsList" style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;"></div>
+    </section>
+
+    <!-- Right: Details + Arena -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <!-- Selected Bot Inspector -->
+      <section class="panel" id="inspectorPanel">
+        <h2>Bot Inspector</h2>
+        <div id="inspectorEmpty" class="muted">Select a model on the left to view training settings, curve, rename, or delete.</div>
+        <div id="inspectorBody" style="display:none;flex-direction:column;gap:10px;">
+          <div class="row">
+            <input id="editName" placeholder="Model name" />
+            <button onclick="saveModel()">Save Name / Notes</button>
+            <button class="danger" onclick="deleteModel()">Delete Model</button>
+          </div>
+          <div id="paramTags" class="muted"></div>
+          <textarea id="editNotes" rows="2" placeholder="Training notes (e.g. 'lower entropy, self-play v2')..."></textarea>
+          <canvas id="curveCanvas" width="760" height="180"></canvas>
+        </div>
+      </section>
+
+      <!-- Head-to-Head Arena -->
+      <section class="panel">
+        <h2>Head-to-Head Arena</h2>
+        <div class="row">
+          <label>Bot 1: <select id="p1Select"></select></label>
+          <span>vs</span>
+          <label>Bot 2: <select id="p2Select"></select></label>
+          <label>Games: <input id="fightGames" type="number" value="30" min="1" style="width:70px" /></label>
+          <label><input id="greedyCheck" type="checkbox" /> Greedy</label>
+          <button onclick="runFight(false)">Fight N Games</button>
+          <button onclick="runFight(true)">Fight + Watch 1 Game</button>
+        </div>
+        <div id="arenaOutput" class="muted">Pick two bots and run a matchup.</div>
+        <pre id="watchLog" style="display:none;"></pre>
+      </section>
+
+      <!-- Elo Tournament Matrix -->
+      <section class="panel" id="tourneyPanel" style="display:none;">
+        <h2>Elo Leaderboard &amp; Winrate Matrix</h2>
+        <div id="tourneyOutput"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let modelsData = [];
+    let engineInfo = { obsSize: 0, numActions: 0 };
+    let selectedName = null;
+
+    async function api(path, options) {
+      const res = await fetch(path, options);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    async function loadModels() {
+      const data = await api('/api/models');
+      engineInfo = data.engine;
+      modelsData = data.models;
+      document.getElementById('engineInfo').textContent = `(${engineInfo.obsSize} obs -> ${engineInfo.numActions} actions)`;
+      document.getElementById('modelCount').textContent = `${modelsData.length} found`;
+
+      const listEl = document.getElementById('modelsList');
+      listEl.innerHTML = '';
+
+      const p1Sel = document.getElementById('p1Select');
+      const p2Sel = document.getElementById('p2Select');
+      const prev1 = p1Sel.value;
+      const prev2 = p2Sel.value;
+
+      const optionsHtml = ['<option value="random">random</option>']
+        .concat(
+          modelsData
+            .filter(m => m.obsSize === engineInfo.obsSize && m.numActions === engineInfo.numActions)
+            .map(m => `<option value="${m.name}">${m.name} (Elo ${m.elo})</option>`)
+        )
+        .join('');
+      p1Sel.innerHTML = optionsHtml;
+      p2Sel.innerHTML = optionsHtml;
+      if (prev1) p1Sel.value = prev1;
+      if (prev2) p2Sel.value = prev2;
+
+      for (const m of modelsData) {
+        const compatible = m.obsSize === engineInfo.obsSize && m.numActions === engineInfo.numActions;
+        const card = document.createElement('div');
+        card.className = `model-card ${selectedName === m.name ? 'active' : ''}`;
+        card.onclick = () => selectModel(m.name);
+        card.innerHTML = `
+          <div class="between">
+            <strong>${m.name}</strong>
+            <span>Elo ${m.elo}</span>
+          </div>
+          <div class="muted">${m.sizeKb} KB · [${m.hiddenLayers.join(' -> ')}] · Batches: ${m.params?.batches ?? '?'}</div>
+          ${!compatible ? `<div class="warn">Shape mismatch (${m.obsSize}->${m.numActions})</div>` : ''}
+        `;
+        listEl.appendChild(card);
+      }
+
+      if (selectedName && modelsData.some(m => m.name === selectedName)) {
+        selectModel(selectedName);
+      } else if (modelsData.length > 0) {
+        selectModel(modelsData[0].name);
+      }
+    }
+
+    function selectModel(name) {
+      selectedName = name;
+      const m = modelsData.find(x => x.name === name);
+      document.querySelectorAll('.model-card').forEach(el => {
+        el.classList.toggle('active', el.querySelector('strong').textContent === name);
+      });
+      if (!m) return;
+
+      document.getElementById('inspectorEmpty').style.display = 'none';
+      document.getElementById('inspectorBody').style.display = 'flex';
+      document.getElementById('editName').value = m.name;
+      document.getElementById('editNotes').value = m.notes || '';
+      const p = m.params || {};
+      document.getElementById('paramTags').textContent =
+        `Shape: ${m.obsSize}->[${m.hiddenLayers.join(',')}]->${m.numActions} | ` +
+        `Batches: ${p.batches ?? '?'} | LR: ${p.lr ?? '?'} | Gamma: ${p.gamma ?? '?'} | Entropy: ${p.entropy ?? '?'}`;
+
+      drawCurve(m.history || []);
+    }
+
+    function drawCurve(history) {
+      const canvas = document.getElementById('curveCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#262626';
+      for (const pct of [25, 50, 75]) {
+        const y = h - (pct / 100) * (h - 24) - 12;
+        ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(w - 10, y); ctx.stroke();
+        ctx.fillStyle = '#666'; ctx.font = '11px sans-serif';
+        ctx.fillText(`${pct}%`, 4, y + 4);
+      }
+
+      if (history.length < 2) {
+        ctx.fillStyle = '#666';
+        ctx.fillText('No training curve logged for this model.', 40, h / 2);
+        return;
+      }
+
+      const plotLine = (key, color) => {
+        const pts = history.filter(pt => pt[key] !== null && pt[key] !== undefined);
+        if (pts.length < 2) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        pts.forEach((pt, idx) => {
+          const x = 35 + (idx / (pts.length - 1)) * (w - 50);
+          const y = h - (pt[key] / 100) * (h - 24) - 12;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      plotLine('vsRandom', '#34d399'); // green = vs Random
+      plotLine('vsV1', '#60a5fa');     // blue = vs v1
+
+      ctx.fillStyle = '#34d399'; ctx.fillText('— vs Random', w - 180, 16);
+      ctx.fillStyle = '#60a5fa'; ctx.fillText('— vs v1', w - 90, 16);
+    }
+
+    async function saveModel() {
+      if (!selectedName) return;
+      try {
+        const newName = document.getElementById('editName').value.trim();
+        const notes = document.getElementById('editNotes').value;
+        await api('/api/models/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: selectedName, newName, notes }),
+        });
+        selectedName = newName;
+        await loadModels();
+      } catch (e) { alert(e.message); }
+    }
+
+    async function deleteModel() {
+      if (!selectedName || !confirm(`Delete ${selectedName}?`)) return;
+      try {
+        await api('/api/models/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: selectedName }),
+        });
+        selectedName = null;
+        document.getElementById('inspectorBody').style.display = 'none';
+        document.getElementById('inspectorEmpty').style.display = 'block';
+        await loadModels();
+      } catch (e) { alert(e.message); }
+    }
+
+    function formatBuys(buys) {
+      return Object.entries(buys).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}%`).join(', ') || 'none';
+    }
+
+    async function runFight(watchOne) {
+      const out = document.getElementById('arenaOutput');
+      const logEl = document.getElementById('watchLog');
+      out.textContent = 'Running matches...';
+      logEl.style.display = 'none';
+      try {
+        const res = await api('/api/fight', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            p1: document.getElementById('p1Select').value,
+            p2: document.getElementById('p2Select').value,
+            games: Number(document.getElementById('fightGames').value),
+            greedy: document.getElementById('greedyCheck').checked,
+            watchOne,
+          }),
+        });
+        const p1Pct = (res.p1Wins / res.games * 100).toFixed(1);
+        const p2Pct = (res.p2Wins / res.games * 100).toFixed(1);
+        out.innerHTML = `
+          <div><strong>${res.p1}</strong>: ${res.p1Wins}/${res.games} (${p1Pct}%) |
+               <strong>${res.p2}</strong>: ${res.p2Wins}/${res.games} (${p2Pct}%) |
+               Draws: ${res.draws} | Avg Days: ${res.avgDays}</div>
+          <div class="muted" style="margin-top:4px;">${res.p1} Buys: ${formatBuys(res.p1Buys)}</div>
+          <div class="muted">${res.p2} Buys: ${formatBuys(res.p2Buys)}</div>
+        `;
+        if (watchOne && res.log.length > 0) {
+          logEl.textContent = res.log.join('\n');
+          logEl.style.display = 'block';
+        }
+      } catch (e) { out.textContent = e.message; }
+    }
+
+    async function runTournament() {
+      const panel = document.getElementById('tourneyPanel');
+      const out = document.getElementById('tourneyOutput');
+      panel.style.display = 'flex';
+      out.textContent = 'Running round-robin Elo tournament...';
+      try {
+        const res = await api('/api/tournament', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ games: Number(document.getElementById('tourneyGames').value) }),
+        });
+        const names = Object.keys(res.ratings);
+        let html = '<table><tr><th>Bot</th><th>Elo</th>' + names.map(n => `<th>vs ${n}</th>`).join('') + '</tr>';
+        for (const a of names) {
+          html += `<tr><td><strong>${a}</strong></td><td>${res.ratings[a]}</td>`;
+          for (const b of names) {
+            html += `<td>${a === b ? '—' : (res.matrix[a]?.[b] ?? '?') + '%'}</td>`;
+          }
+          html += '</tr>';
+        }
+        html += '</table>';
+        out.innerHTML = html;
+        await loadModels();
+      } catch (e) { out.textContent = e.message; }
+    }
+
+    loadModels();
+  </script>
+</body>
+</html>

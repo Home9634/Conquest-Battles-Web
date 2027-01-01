@@ -8,3 +8,9 @@ server/data/
 *.db-shm
 .DS_Store
 *.tsbuildinfo
+
+ai/.venv/
+ai/*.pt
+ai/models/*.pt
+.vscode/settings.json
+tsconfig.tsbuildinfo

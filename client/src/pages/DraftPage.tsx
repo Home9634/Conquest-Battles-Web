@@ -485,7 +485,7 @@ export function DraftPage() {
 
         {/* Towers Pool (Horizontal Scroll + 2-Click Confirm + Cursor Tooltip) */}
         {stage === 'towers' && (
-          <div className="flex-1 min-h-0 grid grid-flow-col grid-rows-2 auto-cols-[152px] gap-2 overflow-x-auto pb-1">
+          <div className="flex-1 min-h-0 grid grid-flow-col grid-rows-2 auto-cols-[152px] gap-2 overflow-x-auto pb-1 scrollbar-none">
             {filteredTowers.map((towerId) => {
               const t = TOWERS[towerId];
               const picked = you.towers.includes(towerId);
@@ -532,7 +532,7 @@ export function DraftPage() {
 
         {/* Relics Pool (Horizontal Scroll + Name Above Icon + Cursor Tooltip) */}
         {stage === 'relics' && (
-          <div className="flex-1 min-h-0 grid grid-flow-col grid-rows-2 auto-cols-[120px] gap-2 overflow-x-auto pb-1">
+          <div className="flex-1 min-h-0 grid grid-flow-col grid-rows-2 auto-cols-[120px] gap-2 overflow-x-auto pb-1 scrollbar-none">
             {ALL_RELIC_IDS.map((relicId) => {
               const r = RELICS[relicId];
               const selected = you.relics.includes(relicId);

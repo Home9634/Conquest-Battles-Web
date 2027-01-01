@@ -20,4 +20,13 @@ export const TOWER_EMOJIS: Record<TowerId, string> = {
   orb: '🔮',
   purifier: '🪷',
   garden: '💐',
+  spear: '🗡️',
+  mirage: '🏜️',
+  flicker: '🌟',
+  sunburst: '☀️',
+  paintball: '🖌️',
+  castle: '🏰',
+  dam: '🦫',
+  bridge: '🌉',
+  flag: '⛰️',
 };

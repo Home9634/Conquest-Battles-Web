@@ -22,9 +22,10 @@ function targetsEqual(a: UseTarget, b: UseTarget): boolean {
   if (a.kind === 'inventory_tower' && b.kind === 'inventory_tower') {
     return a.towerInstanceId === b.towerInstanceId;
   }
-  if (a.kind !== 'inventory_tower' && b.kind !== 'inventory_tower') {
+  if (a.kind !== 'inventory_tower' && b.kind !== 'inventory_tower' && a.kind !== 'self' && b.kind !== 'self') {
     return a.cityId === b.cityId;
   }
+  if (a.kind === 'self' && b.kind === 'self') return true;
   return false;
 }
 
@@ -197,7 +198,7 @@ export function BattlePage() {
             </div>
 
             {/* Center Arena Strip: Winner / Active Preview / Latest Log */}
-            <div className="h-10 flex items-center justify-center text-center text-xs">
+            <div className="h-10 flex flex-col items-center justify-center text-center text-xs">
               {view.winnerId && (
                 <div className="border border-neutral-400 bg-neutral-900 px-4 py-2 text-sm font-semibold">
                   {view.winnerId === view.you.userId ? 'Victory!' : 'Defeat.'} (
@@ -205,6 +206,29 @@ export function BattlePage() {
                 </div>
               )}
 
+              {selectedDef?.targetType === 'self' && (
+                <button
+                  type="button"
+                  onClick={() => executeUse({ kind: 'self' })}
+                  onMouseEnter={() => setHoveredTarget({ kind: 'self' })}
+                  onMouseLeave={() => setHoveredTarget(null)}
+                  onDragLeave={() => setHoveredTarget(null)}
+                  onDragOver={(e) => {
+                    e.preventDefault(); // required for onDrop to fire
+                    setHoveredTarget({ kind: 'self' });
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    executeUse({ kind: 'self' });
+                  }}
+                  className={`border px-4 py-2 text-sm font-semibold cursor-pointer ${hoveredTarget?.kind === 'self'
+                    ? 'border-neutral-200 bg-neutral-800'
+                    : 'border-neutral-400 bg-neutral-900 hover:bg-neutral-800'
+                    }`}
+                >
+                  Use on Self
+                </button>
+              )}
               {selectedDef ? (
                 <div className="border border-neutral-700 bg-neutral-900 px-3 py-1.5 flex flex-wrap items-center justify-center gap-2">
                   <span>
@@ -372,6 +396,7 @@ export function BattlePage() {
             kitCosts={view.you.kitCosts}
             money={view.you.money}
             isMyTurn={isMyTurn}
+            kitDamage={view.you.kitDamage}
             onBuy={(towerId) => void emitAck('battle:action', { type: 'BUY_TOWER', towerId })}
             onTooltip={setTooltip}
           />

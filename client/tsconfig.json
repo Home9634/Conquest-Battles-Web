@@ -12,5 +12,5 @@
       "@conquest/shared": ["../shared/src/index.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "../server/bot"]
 }

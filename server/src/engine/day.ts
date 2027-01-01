@@ -1,5 +1,17 @@
-import { GameState } from '@conquest/shared';
+import { GameState, TowerInstance, TOWERS } from '@conquest/shared';
 import { distributeHealingPool, recalculateAllStats } from './stats.js';
+
+function addPermanentDamagePercent(tower: TowerInstance, source: string, value: number): void {
+  if (value === 0) return;
+  const existing = tower.modifiers.find(
+    (m) => m.source === source && m.stat === 'damage' && m.mode === 'percent' && m.expiresOnDay === undefined
+  );
+  if (existing) {
+    existing.value += value;
+  } else {
+    tower.modifiers.push({ source, stat: 'damage', mode: 'percent', value });
+  }
+}
 
 export function progressDay(state: GameState): void {
   state.day += 1;
@@ -31,6 +43,22 @@ export function progressDay(state: GameState): void {
         city.effects.shattered -= 1;
       }
     }
+
+    const flickers = player.stash.flicker ?? 0;
+
+    for (const tower of player.inventory) {
+      if (TOWERS[tower.towerId].category !== 'offence') continue;
+
+      const isSunburst = tower.towerId === 'sunburst';
+      const mult = isSunburst && flickers > 0 ? 2 : 1;
+
+      if (flickers > 0) {
+        addPermanentDamagePercent(tower, 'flicker', flickers * 5 * mult);
+      }
+      if (isSunburst) {
+        addPermanentDamagePercent(tower, 'sunburst', 15 * mult);
+      }
+    }
   }
 
   // Recalculate incomes/healing with Day N rules (e.g. Wonder turns on Day 2) before payout
@@ -51,5 +79,31 @@ export function progressDay(state: GameState): void {
     distributeHealingPool(player);
   }
 
-  state.log.push(`--- Day ${state.day} began ---`);
+  let decayedAnyFlag = false;
+  for (const playerId of state.playerOrder) {
+    for (const city of state.players[playerId].cities) {
+      if (city.health <= 0) continue;
+      for (const tower of city.towers) {
+        if (tower.towerId !== 'flag') continue;
+        const existing = tower.modifiers.find((m) => m.source === 'flag_decay');
+        if (existing) {
+          existing.value *= 0.6;
+        } else {
+          tower.modifiers.push({
+            source: 'flag_decay',
+            stat: 'income',
+            mode: 'mult',
+            value: 0.6,
+          });
+        }
+        decayedAnyFlag = true;
+      }
+    }
+  }
+
+  if (decayedAnyFlag) {
+    recalculateAllStats(state);
+  }
+
+  state.log.push({ text: `--- Day ${state.day} began ---` });
 }

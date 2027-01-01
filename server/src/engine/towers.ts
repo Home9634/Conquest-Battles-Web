@@ -8,7 +8,7 @@ import {
   EFFECTS,
   TOWERS,
 } from '@conquest/shared';
-import { countModifierSource, getTowerStat, getTowerBaseStat } from './modifiers.js';
+import { countModifierSource, getTowerStat, getTowerBaseStat, isCityEffectsImmune } from './modifiers.js';
 import { RELIC_BEHAVIORS } from './relics.js';
 
 export type HitKind = 'direct' | 'splash' | 'effect' | 'reflection';
@@ -24,7 +24,7 @@ export interface UseTowerContext {
     attacker: PlayerBattleState;
     defender: PlayerBattleState;
     targetCity: CityState;
-    baseDamage: number;
+    baseDamage?: number;
     hitKind: HitKind;
     tower?: TowerInstance;
     allowCrit?: boolean;
@@ -35,6 +35,7 @@ export interface UseTowerResult {
   ok: boolean;
   error?: string;
   logMessage?: string;
+  private?: boolean;
 }
 
 export interface IncomingHitContext {
@@ -59,6 +60,7 @@ export interface DestroyedTowerContext {
   defenceTower: TowerInstance;
   owner: PlayerBattleState;
   state: GameState;
+  brokenThisHit: TowerId[];
 }
 
 export interface TowerBehavior {
@@ -114,12 +116,12 @@ function singleTargetAttack(ctx: UseTowerContext): UseTowerResult {
     return { ok: false, error: 'Invalid or destroyed enemy city.' };
   }
 
-  const baseDamage = getTowerBaseStat(ctx.tower, 'damage');
+  // const baseDamage = getTowerBaseStat(ctx.tower, 'damage');
   const res = ctx.resolveHit({
     attacker: ctx.player,
     defender: ctx.opponent,
     targetCity: city,
-    baseDamage,
+    // baseDamage, Omit base damage to allow for custom damage overrides (e.g. Spear)
     hitKind: 'direct',
     tower: ctx.tower,
     allowCrit: true,
@@ -173,6 +175,7 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
 
       return {
         ok: true,
+        private: true,
         logMessage: `${ctx.player.username} boosted ${TOWERS[targetTower.towerId].name} (${currentCount + 1}/${maxBoosters}).`,
       };
     },
@@ -276,7 +279,7 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
       }
 
       const result = singleTargetAttack(ctx);
-      if (result.ok && city.health > 0 && !city.effectsImmune) {
+      if (result.ok && city.health > 0 && isCityEffectsImmune(city)) {
         const stacks = ctx.player.relics.includes('magic') && ctx.rng() < 0.5 ? 2 : 1;
         city.effects.vulnerable = Math.min(
           EFFECTS.vulnerable.maxStacks,
@@ -406,5 +409,122 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
         logMessage: `${ctx.player.username} purified ${city.name} (+${heal} HP, +4 PE).`,
       };
     },
+  },
+
+  spear: {
+    id: 'spear',
+    onUse: (ctx) => {
+      const result = singleTargetAttack(ctx);
+      if (result.ok) {
+        ctx.player.peaceEnergy += TOWERS.spear.stats.peaceEnergy ?? 3;
+      }
+      return result;
+    },
+  },
+
+  mirage: {
+    id: 'mirage',
+    onUse: (ctx) => {
+      if (ctx.target.kind !== 'friendly_city') {
+        return { ok: false, error: 'Mirage must target a friendly city.' };
+      }
+      const city = findCity(ctx.player, ctx.target.cityId);
+      if (!city || city.health <= 0) {
+        return { ok: false, error: 'Invalid or destroyed target city.' };
+      }
+
+      let hpBoost = Math.floor(ctx.rng() * (80 - 40 + 1)) + 40; // Random between 40 and 80
+      let incomeBoost = Math.floor(ctx.rng() * (120 - 60 + 1)) + 60; // Random between 60 and 120
+
+      if (ctx.player.relics.includes('delirium')) {
+        const used = ctx.player.relicCounters.delirium ?? 0;
+        ctx.player.relicCounters.delirium = Math.min(10, used + 1);
+
+        hpBoost = Math.floor(hpBoost * 1.3);
+        incomeBoost = Math.floor(incomeBoost * 1.3);
+      }
+
+      const newMaxHealth = city.maxHealth + hpBoost;
+      city.maxHealth = newMaxHealth;
+      city.health = Math.min(city.health + hpBoost, newMaxHealth);
+      city.baseIncome += incomeBoost;
+      city.income += incomeBoost;
+
+      return {
+        ok: true,
+        logMessage: `${ctx.player.username} played Mirage on ${city.name}, increasing Base HP by ${hpBoost}H and base Income by $${incomeBoost}.`,
+      }
+    }
+  },
+
+  flicker: {
+    id: 'flicker',
+    onUse: () => ({ ok: false, error: 'Flicker is a passive stash tower.' }),
+  },
+
+  sunburst: {
+    id: 'sunburst',
+    onUse: (ctx) => singleTargetAttack(ctx),
+  },
+
+  paintball: {
+    id: 'paintball',
+    onUse: (ctx) => {
+      if (ctx.target.kind !== 'self') {
+        return { ok: false, error: 'Paintball must target yourself.' };
+      }
+      ctx.player.critRate = Math.min(100, ctx.player.critRate + 5);
+      if (ctx.player.relics.includes('colours')) {
+        ctx.player.superCritRate = Math.min(50, ctx.player.superCritRate + 2);
+      }
+      return {
+        ok: true,
+        logMessage: `${ctx.player.username} used Paintball (+5% Crit Rate).`,
+      };
+    },
+  },
+  castle: {
+    id: 'castle',
+    onUse: (ctx) => placeFriendlyTower(ctx, 'defence'),
+    onDestroyed: ({ city }) => {
+      city.towers.push({
+        id: `dam-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        towerId: 'dam',
+        modifiers: [],
+        currentDefence: TOWERS.dam.stats.defence,
+      });
+    },
+  },
+
+  dam: {
+    id: 'dam',
+    onUse: () => ({ ok: false, error: 'Dam is spawned automatically by Castle.' }),
+    onDestroyed: ({ owner, city }) => {
+      if (owner.relics.includes('stories')) {
+        city.towers.push({
+          id: `bridge-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          towerId: 'bridge',
+          modifiers: [],
+          currentDefence: TOWERS.bridge.stats.defence,
+        });
+      }
+    },
+  },
+
+  bridge: {
+    id: 'bridge',
+    onUse: () => ({ ok: false, error: 'Bridge is spawned automatically by Dam.' }),
+    onDestroyed: ({ owner, brokenThisHit }) => {
+      const brokeCastle = brokenThisHit.includes('castle');
+      const brokeDam = brokenThisHit.includes('dam');
+      if (brokeCastle && brokeDam) owner.money += 200;
+      else if (brokeDam) owner.money += 100;
+      else owner.money += 50;
+    },
+  },
+
+  flag: {
+    id: 'flag',
+    onUse: (ctx) => placeFriendlyTower(ctx, 'income'),
   },
 };  

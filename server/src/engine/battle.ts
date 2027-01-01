@@ -1,5 +1,5 @@
-import { CityState, GameState, PlayerBattleState, TowerInstance, TOWERS } from '@conquest/shared';
-import { getTowerBaseStat, getTowerStat } from './modifiers.js';
+import { CityState, EffectId, GameState, PlayerBattleState, TowerId, TowerInstance, TOWERS } from '@conquest/shared';
+import { getTowerBaseStat, getTowerStat, isCityEffectsImmune } from './modifiers.js';
 import { RELIC_BEHAVIORS } from './relics.js';
 import { HitKind, TOWER_BEHAVIORS } from './towers.js';
 
@@ -11,6 +11,7 @@ export interface ComputeAttackDamageInput {
   baseDamageOverride?: number;
   hitKind?: HitKind;
   isSelfReflection?: boolean;
+  includeChargeBuffs?: boolean;
 }
 
 export function computeAttackDamage(input: ComputeAttackDamageInput): number {
@@ -22,10 +23,15 @@ export function computeAttackDamage(input: ComputeAttackDamageInput): number {
     baseDamageOverride,
     hitKind = 'direct',
     isSelfReflection = false,
+    includeChargeBuffs = true,
   } = input;
 
-  const baseDamage = baseDamageOverride ?? (tower ? getTowerBaseStat(tower, 'damage') : 0);
+  let baseDamage = baseDamageOverride ?? (tower ? getTowerBaseStat(tower, 'damage') : 0);
   let damagePercent = 0;
+
+  if (baseDamageOverride === undefined && tower?.towerId === 'spear') {
+    baseDamage = attacker.idr * (getTowerBaseStat(tower, 'idrDamageMultiplier') ?? 35); // 3500% of IDR (e.g. 10 IDR -> 350 dmg)
+  }
 
   if (!isSelfReflection && hitKind !== 'effect' && defender) {
     damagePercent -= defender.idr;
@@ -38,14 +44,14 @@ export function computeAttackDamage(input: ComputeAttackDamageInput): number {
       }
     }
 
-    if (tower.towerId === 'orb' && targetCity && !targetCity.effectsImmune) {
+    if (tower.towerId === 'orb' && targetCity && !isCityEffectsImmune(targetCity)) {
       damagePercent += 15 * targetCity.effects.vulnerable;
     }
 
     for (const relicId of attacker.relics) {
       const hook = RELIC_BEHAVIORS[relicId].modifyAttackDamagePercent;
       if (hook) {
-        damagePercent += hook({ attacker, defender, tower, targetCity, isSelfReflection });
+        damagePercent += hook({ attacker, defender, tower, targetCity, isSelfReflection, includeChargeBuffs });
       }
     }
   }
@@ -59,7 +65,7 @@ export function resolveHit(
     attacker: PlayerBattleState;
     defender: PlayerBattleState;
     targetCity: CityState;
-    baseDamage: number;
+    baseDamage?: number;
     hitKind: HitKind;
     tower?: TowerInstance;
     allowCrit?: boolean;
@@ -68,7 +74,11 @@ export function resolveHit(
 ): { rawDamage: number; crit: 'none' | 'crit' | 'supercrit' } {
   const { attacker, defender, targetCity, baseDamage, hitKind, tower, allowCrit = false } = params;
   const isSelfReflection = hitKind === 'reflection';
-  
+
+  if (hitKind === 'effect' && isCityEffectsImmune(targetCity)) {
+    return { rawDamage: 0, crit: 'none' };
+  }
+
   let damage = computeAttackDamage({
     tower,
     attacker,
@@ -81,7 +91,11 @@ export function resolveHit(
 
   // Critical hits
   let crit: 'none' | 'crit' | 'supercrit' = 'none';
-  if (allowCrit && !isSelfReflection && hitKind !== 'effect') {
+  const hasActiveCastle = targetCity.towers.some(
+    (t) => t.towerId === 'castle' && (t.currentDefence ?? 0) > 0
+  );
+
+  if (allowCrit && !isSelfReflection && hitKind !== 'effect' && !hasActiveCastle) {
     const rollSuper = rng() * 100;
     const rollCrit = rng() * 100;
     if (attacker.superCritRate > 0 && rollSuper < attacker.superCritRate) {
@@ -118,22 +132,28 @@ export function resolveHit(
 
   const nonDefenceTowers = targetCity.towers.filter((t) => (t.currentDefence ?? 0) <= 0);
   const survivingDefences: TowerInstance[] = [];
+  const brokenThisHit: TowerId[] = [];
   let negated = false;
 
-  for (const defTower of defenceTowers) {
-    if (damage <= 0 || negated) {
-      survivingDefences.push(defTower);
-      continue;
-    }
+  while (damage > 0 && !negated) {
+    const nextDef = targetCity.towers
+      .filter((t) => (t.currentDefence ?? 0) > 0)
+      .sort(
+        (a, b) =>
+          (TOWERS[a.towerId].defencePriority ?? 999) -
+          (TOWERS[b.towerId].defencePriority ?? 999)
+      )[0];
 
-    const behavior = TOWER_BEHAVIORS[defTower.towerId];
+    if (!nextDef) break;
+
+    const behavior = TOWER_BEHAVIORS[nextDef.towerId];
     if (behavior.onIncomingHit) {
       const res = behavior.onIncomingHit({
         state,
         attacker,
         defender,
         city: targetCity,
-        defenceTower: defTower,
+        defenceTower: nextDef,
         damage,
         hitKind,
         rng,
@@ -142,20 +162,24 @@ export function resolveHit(
       damage = res.remainingDamage;
       if (res.negateOverflow) negated = true;
     } else {
-      const hp = defTower.currentDefence ?? 0;
+      const hp = nextDef.currentDefence ?? 0;
       const absorbed = Math.min(hp, damage);
-      defTower.currentDefence = hp - absorbed;
+      nextDef.currentDefence = hp - absorbed;
       damage -= absorbed;
     }
 
-    if ((defTower.currentDefence ?? 0) > 0) {
-      survivingDefences.push(defTower);
-    } else {
-      behavior.onDestroyed?.({ city: targetCity, defenceTower: defTower, owner: defender, state });
+    if ((nextDef.currentDefence ?? 0) <= 0) {
+      targetCity.towers = targetCity.towers.filter((t) => t.id !== nextDef.id);
+      brokenThisHit.push(nextDef.towerId);
+      behavior.onDestroyed?.({
+        state,
+        owner: defender,
+        city: targetCity,
+        defenceTower: nextDef,
+        brokenThisHit,
+      });
     }
   }
-
-  targetCity.towers = [...nonDefenceTowers, ...survivingDefences];
 
   // Apply remaining damage to City Base Health
   if (damage > 0 && !negated) {
@@ -163,7 +187,16 @@ export function resolveHit(
     if (targetCity.health === 0) {
       targetCity.income = 0;
       targetCity.towers = [];
-      targetCity.effects = { vulnerable: 0, purified: 0, shattered: 0, pulse: 0 };
+      for (const key of Object.keys(targetCity.effects) as EffectId[]) targetCity.effects[key] = 0;
+      if (attacker.relics.includes('victory') && !isSelfReflection && targetCity.countsForElimination) {
+        attacker.cities.forEach((c) => {
+          for (const t of c.towers) {
+            if (t.towerId === 'flag') {
+              t.modifiers = t.modifiers.filter((m) => m.source !== 'flag_decay');
+            }
+          }
+        })
+      }
     }
   }
 

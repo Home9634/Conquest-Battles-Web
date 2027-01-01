@@ -23,6 +23,9 @@ import { applyGameAction, createGame } from '../engine/actions.js';
 import { toPlayerView } from '../engine/sanitize.js';
 import { IMatchRepository, IUserRepository } from '../repositories/interfaces.js';
 import { previewTowerTargets } from '../engine/preview.js';
+import { chooseBotAction } from '../bot/inferClient.js';
+import { encodeObservation } from '../bot/observe.js';
+import { getLegalActionMask, indexToAction } from '../bot/spec.js';
 
 interface DraftPlayerState extends DraftPlayerPublic { }
 
@@ -38,6 +41,9 @@ interface ActiveRoom {
   timer: NodeJS.Timeout | null;
   gameState: GameState | null;
   outcomeSaved: boolean;
+  isBotMatch: boolean;
+  botModel: string;
+  botGreedy: boolean;
 }
 
 interface InternalChallenge extends PendingChallenge {
@@ -256,6 +262,29 @@ export class RoomManager {
       ack?.({ ok: true });
     });
 
+    socket.on(
+      'challenge:bot',
+      (
+        payload: { modelName: string; greedy?: boolean; config: MatchConfig },
+        ack?: (res: AckResponse) => void
+      ) => {
+        if (this.userToRoom.has(userId)) {
+          ack?.({ ok: false, error: 'You are already in a match.' });
+          return;
+        }
+        this.cancelChallengesForUser(userId, 'Started a bot match.');
+        this.createBotMatchRoom(
+          userId,
+          username,
+          payload?.modelName || 'random',
+          Boolean(payload?.greedy),
+          clampConfig(payload?.config ?? {})
+        );
+        ack?.({ ok: true });
+      }
+    );
+
+
     socket.on('lobby:sync', () => {
       this.broadcastLobbyPlayers();
       const existingRoomId = this.userToRoom.get(userId);
@@ -467,6 +496,9 @@ export class RoomManager {
       }
 
       this.broadcastBattleState(room);
+      if (room.isBotMatch && room.gameState.turnPlayerId === 'bot') {
+        void this.runBotBattleTurn(room);
+      }
       ack?.({ ok: true });
     });
 
@@ -550,6 +582,9 @@ export class RoomManager {
       timer: null,
       gameState: null,
       outcomeSaved: false,
+      isBotMatch: false,
+      botModel: 'random',
+      botGreedy: false
     };
 
     this.rooms.set(roomId, room);
@@ -567,6 +602,73 @@ export class RoomManager {
         this.fillRandomTowers(dp, room.config.towersLimit);
         this.fillRandomRelics(dp, room.config.relicsLimit);
       }
+      this.startBattle(room);
+      return;
+    }
+
+    this.startCityDraft(room);
+  }
+
+  private createBotMatchRoom(
+    userId: string,
+    username: string,
+    botModel: string,
+    botGreedy: boolean,
+    config: MatchConfig
+  ): void {
+    const roomId = crypto.randomUUID();
+    const botId = 'bot';
+    const room: ActiveRoom = {
+      id: roomId,
+      config,
+      playerIds: [userId, botId],
+      isBotMatch: true,
+      botModel,
+      botGreedy,
+      phase: 'draft',
+      draftStage: 'cities',
+      draftPlayers: {
+        [userId]: {
+          userId,
+          username,
+          cities: [],
+          citiesReady: false,
+          towers: [],
+          relics: [],
+          relicsReady: false,
+        },
+        [botId]: {
+          userId: botId,
+          username: `Bot (${botModel})`,
+          cities: [],
+          citiesReady: true,
+          towers: [],
+          relics: [],
+          relicsReady: true,
+        },
+      },
+      towerPickTurnUserId: null,
+      deadlineAt: Date.now() + CITY_DRAFT_MS,
+      timer: null,
+      gameState: null,
+      outcomeSaved: false,
+    };
+
+    this.rooms.set(roomId, room);
+    this.userToRoom.set(userId, roomId); // Do NOT put 'bot' in userToRoom
+    this.io.in(this.userChannel(userId)).socketsJoin(this.roomChannel(roomId));
+    this.broadcastLobbyPlayers();
+
+    const botDraft = room.draftPlayers[botId];
+    this.fillRandomCities(botDraft, config.citiesLimit);
+    this.fillRandomRelics(botDraft, config.relicsLimit);
+
+    if (config.gamemode === 'random') {
+      const human = room.draftPlayers[userId];
+      this.fillRandomCities(human, config.citiesLimit);
+      this.fillRandomTowers(human, config.towersLimit);
+      this.fillRandomRelics(human, config.relicsLimit);
+      this.fillRandomTowers(botDraft, config.towersLimit);
       this.startBattle(room);
       return;
     }
@@ -624,10 +726,14 @@ export class RoomManager {
 
   private scheduleTowerPickTimer(room: ActiveRoom): void {
     this.clearRoomTimer(room);
+    let timer = TOWER_PICK_MS;
+    if (room.isBotMatch && room.towerPickTurnUserId === 'bot') {
+      timer = 300;
+    }
     room.deadlineAt = Date.now() + TOWER_PICK_MS;
     room.timer = setTimeout(() => {
       this.autoPickNextTower(room);
-    }, TOWER_PICK_MS);
+    }, timer);
   }
 
   private autoPickNextTower(room: ActiveRoom): void {
@@ -677,6 +783,33 @@ export class RoomManager {
     this.broadcastDraftState(room);
   }
 
+  private async runBotBattleTurn(room: ActiveRoom): Promise<void> {
+    console.log("Running Bot Battle Turn");
+    this.clearRoomTimer(room);
+    while (
+      this.rooms.has(room.id) &&
+      room.phase === 'battle' &&
+      room.gameState &&
+      !room.gameState.winnerId &&
+      room.gameState.turnPlayerId === 'bot'
+    ) {
+      const view = toPlayerView(room.gameState, 'bot');
+      const obs = encodeObservation(view);
+      const mask = getLegalActionMask(view);
+      console.log("Choosing Action")
+      const idx = await chooseBotAction(room.botModel, obs, mask, room.botGreedy);
+      const action = indexToAction(idx, view) ?? { type: 'END_TURN' };
+      console.log("Applying Action:", action);
+      applyGameAction(room.gameState, 'bot', action);
+      this.broadcastBattleState(room);
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    if (this.rooms.has(room.id) && room.gameState && !room.gameState.winnerId) {
+      this.scheduleBattleTurnTimer(room);
+      this.broadcastBattleState(room);
+    }
+  }
+
   private startBattle(room: ActiveRoom): void {
     this.clearRoomTimer(room);
     room.phase = 'battle';
@@ -694,6 +827,9 @@ export class RoomManager {
 
     this.scheduleBattleTurnTimer(room);
     this.broadcastBattleState(room);
+    if (room.isBotMatch && room.gameState.turnPlayerId === 'bot') {
+      void this.runBotBattleTurn(room);
+    }
   }
 
   private scheduleBattleTurnTimer(room: ActiveRoom): void {
@@ -712,6 +848,8 @@ export class RoomManager {
   }
 
   private async persistMatchOutcome(room: ActiveRoom): Promise<void> {
+    if (room.isBotMatch) return;
+    if (!room.isBotMatch) return; // Temp disabling of Persist Match Outcome without triggering typescript errors lol
     if (room.outcomeSaved || !room.gameState?.winnerId || !room.gameState.winReason) return;
     room.outcomeSaved = true;
 
@@ -736,7 +874,9 @@ export class RoomManager {
     this.clearRoomTimer(room);
     this.rooms.delete(room.id);
     for (const pid of room.playerIds) {
-      this.userToRoom.delete(pid);
+      if (pid !== 'bot') {
+        this.userToRoom.delete(pid);
+      }
     }
     this.io.to(this.roomChannel(room.id)).emit('room:closed', { reason });
     this.io.in(this.roomChannel(room.id)).socketsLeave(this.roomChannel(room.id));

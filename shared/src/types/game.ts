@@ -6,7 +6,7 @@ export type Gamemode = 'classic' | 'random';
 export interface MatchConfig {
   gamemode: Gamemode;
   citiesLimit: number;  // 1..5
-  towersLimit: number;  // 1..10
+  towersLimit: number;  // 1..10  
   relicsLimit: number;  // 0..6
   allowSellTowers: boolean;
 }
@@ -31,6 +31,15 @@ export type TowerId =
   | 'garden'
   | 'booster'
   | 'purifier'
+  | 'spear'
+  | 'mirage'
+  | 'flicker'
+  | 'sunburst'
+  | 'paintball'
+  | 'castle'
+  | 'dam'
+  | 'bridge'
+  | 'flag'
   ;
 
 export type TowerCategory = 'offence' | 'defence' | 'income' | 'support';
@@ -47,13 +56,17 @@ export type RelicId =
   | 'ruin'
   | 'cleansing'
   | 'glitching'
+  | 'delirium'
+  | 'colours'
+  | 'victory'
+  | 'stories'
   ;
 
 export type EffectId = 'vulnerable' | 'purified' | 'shattered' | 'pulse';
 
 export type CityEffects = Record<EffectId, number>;
 
-export type StatType = 'damage' | 'bonusDamage' | 'defence' | 'income' | 'healing' | 'worth';
+export type StatType = 'damage' | 'bonusDamage' | 'defence' | 'income' | 'healing' | 'worth' | 'idrDamageMultiplier';
 
 export interface StatModifier {
   source: string;          // e.g. 'booster', 'winter', 'pod', 'flag_decay'
@@ -115,6 +128,11 @@ export interface PlayerBattleState {
   endedDay: boolean;
 }
 
+export interface LogEntry {
+  text: string;
+  privateTo?: string;
+}
+
 export interface GameState {
   id: string;
   day: number;
@@ -125,13 +143,14 @@ export interface GameState {
   playerOrder: [string, string];
   winnerId: string | null;
   winReason: 'eliminated' | 'resign' | null;
-  log: string[];
+  log: LogEntry[];
 }
 
 export type UseTarget =
   | { kind: 'friendly_city'; cityId: CityId }
   | { kind: 'enemy_city'; cityId: CityId }
-  | { kind: 'inventory_tower'; towerInstanceId: string };
+  | { kind: 'inventory_tower'; towerInstanceId: string }
+  | { kind: 'self' };
 
 export type GameAction =
   | { type: 'BUY_TOWER'; towerId: TowerId; amount?: number }
@@ -190,9 +209,11 @@ export interface PlayerPublicView extends Omit<OpponentPublicView, 'inventoryCou
   inventory: ClientTowerView[];
   dailyPurchases: Partial<Record<TowerId, number>>;
   dailyUses: Partial<Record<TowerId, number>>;
+  kitDamage: Partial<Record<TowerId, number>>;
 }
 
-export interface ClientGameView extends Omit<GameState, 'players' | 'playerOrder' | 'firstToEndPlayerId'> {
+export interface ClientGameView extends Omit<GameState, 'players' | 'playerOrder' | 'firstToEndPlayerId' | 'log'> {
+  log: string[];
   you: PlayerPublicView;
   opponent: OpponentPublicView;
 }
@@ -219,6 +240,7 @@ export interface CityPreviewDelta {
   incomeAfter: number;
   shieldsBroken: string[];
   effectsAdded: string[];
+  customNotes: string[];
 }
 
 export interface InventoryTowerPreviewDelta {

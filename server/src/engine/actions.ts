@@ -100,7 +100,7 @@ export function createGame(
     playerOrder: [p1.userId, p2.userId],
     winnerId: null,
     winReason: null,
-    log: [`Day 1 started. ${firstTurn === p1.userId ? p1.username : p2.username} goes first.`],
+    log: [{ text: `Day 1 started. ${firstTurn === p1.userId ? p1.username : p2.username} goes first.` }],
   };
 
   recalculateAllStats(state);
@@ -108,12 +108,13 @@ export function createGame(
 }
 
 export function getTowerCost(player: PlayerBattleState, towerId: TowerId): number {
-  let cost = TOWERS[towerId].cost;
+  const baseCost = TOWERS[towerId].cost;
+  let discountPercent = 0;
   for (const relicId of player.relics) {
-    const hook = RELIC_BEHAVIORS[relicId].modifyCost;
-    if (hook) cost = hook(towerId, cost, player);
+    const hook = RELIC_BEHAVIORS[relicId].modifyCostDiscountPercent;
+    if (hook) discountPercent += hook(towerId, player);
   }
-  return cost;
+  return Math.max(0, Math.ceil(baseCost * (1 - discountPercent / 100) - 1e-9));
 }
 
 function getOpponentId(state: GameState, playerId: string): string {
@@ -130,7 +131,7 @@ function checkWinner(state: GameState): void {
     if (mainHealth <= 0) {
       state.winnerId = getOpponentId(state, playerId);
       state.winReason = 'eliminated';
-      state.log.push(`${state.players[state.winnerId].username} wins!`);
+      state.log.push({ text: `${state.players[state.winnerId].username} wins!` });
       return;
     }
   }
@@ -174,7 +175,7 @@ export function applyGameAction(
   if (action.type === 'RESIGN') {
     state.winnerId = opponent.userId;
     state.winReason = 'resign';
-    state.log.push(`${player.username} resigned. ${opponent.username} wins!`);
+    state.log.push({ text: `${player.username} resigned. ${opponent.username} wins!` });
     return { ok: true };
   }
 
@@ -231,7 +232,7 @@ export function applyGameAction(
       }
     }
 
-    state.log.push(`${player.username} bought ${amount}x ${def.name} ($${totalCost}).`);
+    state.log.push({ text: `${player.username} bought ${amount}x ${def.name} ($${totalCost}).`, privateTo: playerId });
     return { ok: true };
   }
 
@@ -281,7 +282,10 @@ export function applyGameAction(
     }
 
     if (result.logMessage) {
-      state.log.push(result.logMessage);
+      state.log.push({
+        text: result.logMessage,
+        privateTo: result.private ? playerId : undefined,
+      });
     }
 
     recalculateAllStats(state);
@@ -306,7 +310,7 @@ export function applyGameAction(
     const [removed] = player.inventory.splice(idx, 1);
     const worth = getTowerStat(removed, 'worth');
     player.money += worth;
-    state.log.push(`${player.username} sold ${TOWERS[removed.towerId].name} for $${worth}.`);
+    state.log.push({ text: `${player.username} sold ${TOWERS[removed.towerId].name} for $${worth}.`, privateTo: playerId });
     recalculateAllStats(state);
     return { ok: true };
   }
@@ -316,7 +320,7 @@ export function applyGameAction(
     if (state.firstToEndPlayerId === null) {
       state.firstToEndPlayerId = playerId;
     }
-    state.log.push(`${player.username} ended their day.`);
+    state.log.push({ text: `${player.username} ended their day.` });
     advanceTurn(state);
     return { ok: true };
   }

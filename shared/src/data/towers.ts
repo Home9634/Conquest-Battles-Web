@@ -7,7 +7,7 @@ export interface TowerDefinition {
   cost: number;
   buyable?: boolean; // defaults to true; false for spawned tokens like Dam/Bridge
   stashed?: boolean; // true for Flicker/Daffodils
-  targetType: 'enemy_city' | 'friendly_city' | 'inventory_offence';
+  targetType: 'enemy_city' | 'friendly_city' | 'inventory_offence' | 'none' | 'self';
   defencePriority?: number; // lower number = higher priority
   quickUse?: boolean; // Does not end turn (e.g. Booster)
   dailyPurchaseLimit?: number;
@@ -26,6 +26,7 @@ export interface TowerDefinition {
     boost?: number;
     instantHealing?: number;
     peaceEnergy?: number;
+    idrDamageMultiplier?: number;
   };
 }
 
@@ -135,8 +136,100 @@ export const TOWERS: Record<TowerId, TowerDefinition> = {
     description: '+$535 Income per day and +180 daily Healing.',
     stats: { income: 535, healing: 180 },
   },
+  spear: {
+    id: 'spear',
+    name: 'Spear',
+    category: 'offence',
+    cost: 1200,
+    targetType: 'enemy_city',
+    description: '[3500% IDR] Damage to a single City. Provides 3 Peace Energy.',
+    stats: { baseDamage: 0, peaceEnergy: 3, idrDamageMultiplier: 35 },
+  },
+  mirage: {
+    id: 'mirage',
+    name: 'Mirage',
+    category: 'support',
+    cost: 360,
+    targetType: 'friendly_city',
+    description: 'Increases Base Health by [Random Number between 40 and 80] Health and Base Income by $[Random Number Between 60 and 120]',
+    stats: {},
+  },
+  flicker: {
+    id: 'flicker',
+    name: 'Flicker',
+    category: 'support',
+    cost: 50,
+    stashed: true,
+    dailyPurchaseLimit: 3,
+    targetType: 'none',
+    description:
+      'While in stash, all Offence towers in your inventory gain +[5 × Flickers]% Damage per day. Max 3 purchases/day.',
+    stats: {},
+  },
+  sunburst: {
+    id: 'sunburst',
+    name: 'Sunburst',
+    category: 'offence',
+    cost: 1360,
+    targetType: 'enemy_city',
+    description:
+      '840 Damage to a single city. Gains +15% Damage per day while in inventory. While buffed by Flickers inside inventory, gains twice as much Increased Damage per day from all sources',
+    stats: { baseDamage: 840 },
+  },
+  paintball: {
+    id: 'paintball',
+    name: 'Paintball',
+    category: 'support',
+    cost: 30,
+    targetType: 'self',
+    dailyPurchaseLimit: 3,
+    description: '+5% Crit Rate. Can only be purchased 3 times a day.',
+    stats: {},
+  },
+  castle: {
+    id: 'castle',
+    name: 'Castle',
+    category: 'defence',
+    cost: 1550,
+    targetType: 'friendly_city',
+    defencePriority: 70,
+    description: '620 Health. Immune to Crit hits. When destroyed, spawns a Dam. Dams provide 310 Health to a single City, and are immune to negative status effects.',
+    stats: { defence: 620 },
+  },
+  dam: {
+    id: 'dam',
+    name: 'Dam',
+    category: 'defence',
+    cost: 0,
+    buyable: false,
+    defencePriority: 60,
+    targetType: 'none',
+    description: '310 Health. Immune to negative status effects.',
+    stats: { defence: 310 },
+  },
+  bridge: {
+    id: 'bridge',
+    name: 'Bridge',
+    category: 'defence',
+    cost: 0,
+    buyable: false,
+    defencePriority: 70,
+    targetType: 'none',
+    description: '155 Health. Refunds $50/$100/$200 on break.',
+    stats: { defence: 155 },
+  },
+  flag: {
+    id: 'flag',
+    name: 'Flag',
+    category: 'income',
+    cost: 450,
+    targetType: 'friendly_city',
+    description:
+      '$340 Income on the first day to a single City. Income decreases by 40% each day that passes.',
+    stats: { income: 340 },
+  },
 };
 
-export const ALL_TOWER_IDS: TowerId[] = (Object.keys(TOWERS) as TowerId[]).sort(
-  (a, b) => TOWERS[a].cost - TOWERS[b].cost
-);
+export const ALL_TOWER_IDS: TowerId[] = (Object.keys(TOWERS) as TowerId[])
+  .filter((id) => TOWERS[id].buyable !== false)
+  .sort((a, b) => TOWERS[a].cost - TOWERS[b].cost);

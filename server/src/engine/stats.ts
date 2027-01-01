@@ -1,5 +1,5 @@
 import { CityState, GameState, PlayerBattleState } from '@conquest/shared';
-import { getTowerStat, getTotalCityIncomeBoostPercent } from './modifiers.js';
+import { getTowerStat, getTotalCityIncomeBoostPercent, computeTowerIncome } from './modifiers.js';
 import { RELIC_BEHAVIORS } from './relics.js';
 
 export function distributeHealingPool(player: PlayerBattleState): void {
@@ -63,7 +63,7 @@ export function recalculatePlayerStats(
     let totalIncome = Math.ceil(city.baseIncome * (1 + cityBoostPercent / 100));
 
     for (const tower of city.towers) {
-      const towerIncome = getTowerStat(tower, 'income', cityBoostPercent);
+      const towerIncome = computeTowerIncome(tower, player, cityBoostPercent);
       totalIncome += towerIncome;
     }
 
