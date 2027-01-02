@@ -16,12 +16,89 @@ function getPythonCommand(): string {
 export function listAvailableBotModels(): string[] {
   const modelsDir = path.join(AI_DIR, 'models');
   if (!fs.existsSync(modelsDir)) return ['random'];
-  const files = fs
-    .readdirSync(modelsDir)
-    .filter((f) => f.endsWith('.pt'))
-    .map((f) => f.slice(0, -3))
-    .sort();
-  return ['random', ...files];
+  const names = new Set<string>();
+  for (const f of fs.readdirSync(modelsDir)) {
+    if (f.endsWith('.weights.json')) names.add(f.slice(0, -'.weights.json'.length));
+    else if (f.endsWith('.pt')) names.add(f.slice(0, -'.pt'.length));
+  }
+  return ['random', ...Array.from(names).sort()];
+}
+
+interface DenseLayer {
+  weight: number[][];
+  bias: number[];
+}
+
+interface ExportedWeights {
+  layers: DenseLayer[];
+}
+
+const jsonModels = new Map<string, ExportedWeights>();
+
+function runJsonInference(
+  model: ExportedWeights,
+  obs: number[],
+  mask: boolean[],
+  greedy: boolean
+): number {
+  const expectedIn = model.layers[0]?.weight[0]?.length;
+  const expectedOut = model.layers[model.layers.length - 1]?.weight.length;
+  if (obs.length !== expectedIn || mask.length !== expectedOut) {
+    throw new Error(
+      `Model shape mismatch: expected (${expectedIn} -> ${expectedOut}), got (${obs.length} -> ${mask.length}).`
+    );
+  }
+
+  let x = obs;
+  for (let l = 0; l < model.layers.length; l++) {
+    const { weight, bias } = model.layers[l];
+    const isLast = l === model.layers.length - 1;
+    const out = new Array<number>(weight.length);
+
+    for (let i = 0; i < weight.length; i++) {
+      const row = weight[i];
+      let sum = bias[i];
+      for (let j = 0; j < row.length; j++) {
+        sum += row[j] * x[j];
+      }
+      out[i] = isLast ? sum : sum > 0 ? sum : 0; // ReLU on hidden layers
+    }
+    x = out;
+  }
+
+  if (greedy) {
+    let bestIdx = -1;
+    let bestVal = -Infinity;
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] && x[i] > bestVal) {
+        bestVal = x[i];
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  let maxLogit = -Infinity;
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] && x[i] > maxLogit) maxLogit = x[i];
+  }
+
+  const probs = new Array<number>(mask.length).fill(0);
+  let sumExp = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    const e = Math.exp(x[i] - maxLogit);
+    probs[i] = e;
+    sumExp += e;
+  }
+
+  let r = Math.random() * sumExp;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    r -= probs[i];
+    if (r <= 0) return i;
+  }
+  return mask.findIndex(Boolean);
 }
 
 class PythonInferWorker {
@@ -83,6 +160,16 @@ export async function chooseBotAction(
   mask: boolean[],
   greedy = false
 ): Promise<number> {
+  const weightsPath = path.join(AI_DIR, 'models', `${modelName}.weights.json`);
+  if (fs.existsSync(weightsPath)) {
+    let model = jsonModels.get(modelName);
+    if (!model) {
+      model = JSON.parse(fs.readFileSync(weightsPath, 'utf-8')) as ExportedWeights;
+      jsonModels.set(modelName, model);
+    }
+    return runJsonInference(model, obs, mask, greedy);
+  }
+  
   if (modelName === 'random') {
     const legal = mask.map((ok, i) => (ok ? i : -1)).filter((i) => i !== -1);
     return legal[Math.floor(Math.random() * legal.length)];

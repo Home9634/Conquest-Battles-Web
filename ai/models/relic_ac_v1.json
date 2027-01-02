@@ -1,0 +1,1141 @@
+{
+  "name": "relic_ac_v1",
+  "createdAt": "2027-01-01T05:09:48.743960+00:00",
+  "obsSize": 349,
+  "numActions": 156,
+  "hiddenLayers": [
+    256,
+    128
+  ],
+  "params": {
+    "algo": "actor_critic",
+    "batches": 1200,
+    "gamesPerBatch": 24,
+    "lr": 0.0005,
+    "gamma": 0.99,
+    "entropy": 0.02
+  },
+  "notes": "All relics + balanced 5-tower kits",
+  "elo": 1314,
+  "history": [
+    {
+      "batch": 20,
+      "vsRandom": 67.5,
+      "vsV1": null,
+      "avgDays": 13.2,
+      "buys": {
+        "booster": 13.0,
+        "gun": 9.6,
+        "forcefield": 9.2,
+        "cannon": 9.1,
+        "wall": 13.0,
+        "axe": 6.0,
+        "beanstalk": 6.7,
+        "generator": 8.4,
+        "orb": 6.6,
+        "purifier": 8.3,
+        "garden": 10.0
+      }
+    },
+    {
+      "batch": 40,
+      "vsRandom": 82.5,
+      "vsV1": 37.5,
+      "avgDays": 8.6,
+      "buys": {
+        "booster": 9.0,
+        "gun": 13.2,
+        "forcefield": 7.3,
+        "cannon": 6.5,
+        "wall": 10.5,
+        "axe": 10.1,
+        "beanstalk": 9.1,
+        "generator": 10.7,
+        "orb": 8.1,
+        "purifier": 7.9,
+        "garden": 7.6
+      }
+    },
+    {
+      "batch": 60,
+      "vsRandom": 95.0,
+      "vsV1": 62.5,
+      "avgDays": 6.1,
+      "buys": {
+        "booster": 7.1,
+        "gun": 21.4,
+        "forcefield": 9.0,
+        "cannon": 13.9,
+        "wall": 9.0,
+        "axe": 9.1,
+        "beanstalk": 5.9,
+        "generator": 8.6,
+        "orb": 4.8,
+        "purifier": 3.7,
+        "garden": 7.4
+      }
+    },
+    {
+      "batch": 80,
+      "vsRandom": 85.0,
+      "vsV1": 50.0,
+      "avgDays": 9.2,
+      "buys": {
+        "booster": 9.5,
+        "gun": 20.0,
+        "forcefield": 10.6,
+        "cannon": 9.0,
+        "wall": 6.2,
+        "axe": 12.9,
+        "beanstalk": 4.9,
+        "generator": 9.1,
+        "orb": 6.0,
+        "purifier": 2.7,
+        "garden": 9.2
+      }
+    },
+    {
+      "batch": 100,
+      "vsRandom": 77.5,
+      "vsV1": 52.5,
+      "avgDays": 7.7,
+      "buys": {
+        "booster": 15.1,
+        "gun": 21.8,
+        "forcefield": 10.8,
+        "cannon": 14.6,
+        "wall": 7.8,
+        "axe": 13.4,
+        "beanstalk": 1.8,
+        "generator": 4.4,
+        "orb": 7.1,
+        "purifier": 0.4,
+        "garden": 2.8
+      }
+    },
+    {
+      "batch": 120,
+      "vsRandom": 92.5,
+      "vsV1": 65.0,
+      "avgDays": 8.1,
+      "buys": {
+        "booster": 10.8,
+        "gun": 31.0,
+        "forcefield": 10.5,
+        "cannon": 9.0,
+        "wall": 2.6,
+        "axe": 15.6,
+        "beanstalk": 2.0,
+        "generator": 1.9,
+        "orb": 11.4,
+        "purifier": 0.1,
+        "garden": 5.1
+      }
+    },
+    {
+      "batch": 140,
+      "vsRandom": 87.5,
+      "vsV1": 72.5,
+      "avgDays": 5.8,
+      "buys": {
+        "booster": 5.6,
+        "gun": 42.7,
+        "forcefield": 5.1,
+        "cannon": 20.4,
+        "wall": 0.8,
+        "axe": 12.8,
+        "beanstalk": 2.5,
+        "generator": 0.8,
+        "orb": 5.3,
+        "garden": 4.0
+      }
+    },
+    {
+      "batch": 160,
+      "vsRandom": 97.5,
+      "vsV1": 72.5,
+      "avgDays": 4.9,
+      "buys": {
+        "booster": 7.2,
+        "gun": 23.5,
+        "forcefield": 11.8,
+        "cannon": 16.3,
+        "wall": 3.3,
+        "axe": 23.1,
+        "beanstalk": 0.9,
+        "orb": 12.2,
+        "garden": 1.7
+      }
+    },
+    {
+      "batch": 180,
+      "vsRandom": 100.0,
+      "vsV1": 75.0,
+      "avgDays": 5.1,
+      "buys": {
+        "booster": 4.5,
+        "gun": 24.9,
+        "forcefield": 16.1,
+        "cannon": 26.7,
+        "wall": 0.4,
+        "axe": 20.6,
+        "beanstalk": 0.2,
+        "orb": 5.5,
+        "purifier": 0.2,
+        "garden": 1.1
+      }
+    },
+    {
+      "batch": 200,
+      "vsRandom": 100.0,
+      "vsV1": 75.0,
+      "avgDays": 4.5,
+      "buys": {
+        "booster": 6.9,
+        "gun": 27.8,
+        "forcefield": 20.4,
+        "cannon": 23.2,
+        "wall": 0.4,
+        "axe": 14.7,
+        "beanstalk": 0.3,
+        "orb": 4.9,
+        "purifier": 0.3,
+        "garden": 1.0
+      }
+    },
+    {
+      "batch": 220,
+      "vsRandom": 85.0,
+      "vsV1": 72.5,
+      "avgDays": 7.6,
+      "buys": {
+        "booster": 13.1,
+        "gun": 38.9,
+        "forcefield": 13.8,
+        "cannon": 11.2,
+        "wall": 0.3,
+        "axe": 12.3,
+        "beanstalk": 0.6,
+        "orb": 8.3,
+        "garden": 1.3
+      }
+    },
+    {
+      "batch": 240,
+      "vsRandom": 97.5,
+      "vsV1": 75.0,
+      "avgDays": 4.8,
+      "buys": {
+        "booster": 10.2,
+        "gun": 19.1,
+        "forcefield": 12.0,
+        "cannon": 35.9,
+        "wall": 0.7,
+        "axe": 15.6,
+        "beanstalk": 0.4,
+        "orb": 5.9,
+        "garden": 0.2
+      }
+    },
+    {
+      "batch": 260,
+      "vsRandom": 95.0,
+      "vsV1": 60.0,
+      "avgDays": 5.5,
+      "buys": {
+        "booster": 7.9,
+        "gun": 22.0,
+        "forcefield": 15.5,
+        "cannon": 21.8,
+        "wall": 1.7,
+        "axe": 13.4,
+        "beanstalk": 1.0,
+        "generator": 0.7,
+        "orb": 12.5,
+        "purifier": 0.2,
+        "garden": 3.3
+      }
+    },
+    {
+      "batch": 280,
+      "vsRandom": 95.0,
+      "vsV1": 77.5,
+      "avgDays": 5.5,
+      "buys": {
+        "booster": 7.7,
+        "gun": 21.8,
+        "forcefield": 16.0,
+        "cannon": 18.9,
+        "wall": 3.1,
+        "axe": 12.3,
+        "beanstalk": 4.6,
+        "generator": 0.2,
+        "orb": 11.1,
+        "purifier": 0.2,
+        "garden": 4.1
+      }
+    },
+    {
+      "batch": 300,
+      "vsRandom": 92.5,
+      "vsV1": 65.0,
+      "avgDays": 5.5,
+      "buys": {
+        "booster": 4.9,
+        "gun": 12.6,
+        "forcefield": 15.9,
+        "cannon": 31.7,
+        "wall": 1.7,
+        "axe": 18.2,
+        "beanstalk": 1.0,
+        "orb": 9.9,
+        "garden": 4.0
+      }
+    },
+    {
+      "batch": 320,
+      "vsRandom": 90.0,
+      "vsV1": 70.0,
+      "avgDays": 6.0,
+      "buys": {
+        "booster": 7.1,
+        "gun": 18.7,
+        "forcefield": 21.1,
+        "cannon": 18.7,
+        "wall": 1.4,
+        "axe": 16.2,
+        "beanstalk": 0.4,
+        "orb": 14.8,
+        "garden": 1.6
+      }
+    },
+    {
+      "batch": 340,
+      "vsRandom": 87.5,
+      "vsV1": 72.5,
+      "avgDays": 6.6,
+      "buys": {
+        "booster": 8.5,
+        "gun": 15.2,
+        "forcefield": 25.5,
+        "cannon": 18.1,
+        "wall": 0.9,
+        "axe": 18.1,
+        "beanstalk": 0.9,
+        "generator": 0.7,
+        "orb": 9.5,
+        "garden": 2.7
+      }
+    },
+    {
+      "batch": 360,
+      "vsRandom": 97.5,
+      "vsV1": 80.0,
+      "avgDays": 5.5,
+      "buys": {
+        "booster": 8.3,
+        "gun": 19.3,
+        "forcefield": 24.1,
+        "cannon": 19.1,
+        "wall": 0.4,
+        "axe": 13.8,
+        "beanstalk": 5.2,
+        "orb": 6.4,
+        "purifier": 0.1,
+        "garden": 3.2
+      }
+    },
+    {
+      "batch": 380,
+      "vsRandom": 97.5,
+      "vsV1": 67.5,
+      "avgDays": 4.7,
+      "buys": {
+        "booster": 6.3,
+        "gun": 20.6,
+        "forcefield": 17.4,
+        "cannon": 20.0,
+        "wall": 0.5,
+        "axe": 10.7,
+        "beanstalk": 1.7,
+        "generator": 0.7,
+        "orb": 9.2,
+        "garden": 13.0
+      }
+    },
+    {
+      "batch": 400,
+      "vsRandom": 90.0,
+      "vsV1": 72.5,
+      "avgDays": 6.0,
+      "buys": {
+        "booster": 9.7,
+        "gun": 29.5,
+        "forcefield": 18.3,
+        "cannon": 10.2,
+        "wall": 0.4,
+        "axe": 14.0,
+        "beanstalk": 3.0,
+        "generator": 0.3,
+        "orb": 5.0,
+        "purifier": 0.4,
+        "garden": 9.2
+      }
+    },
+    {
+      "batch": 420,
+      "vsRandom": 97.5,
+      "vsV1": 77.5,
+      "avgDays": 5.8,
+      "buys": {
+        "booster": 12.5,
+        "gun": 17.5,
+        "forcefield": 14.1,
+        "cannon": 27.9,
+        "axe": 9.8,
+        "beanstalk": 2.5,
+        "orb": 9.7,
+        "garden": 5.9
+      }
+    },
+    {
+      "batch": 440,
+      "vsRandom": 95.0,
+      "vsV1": 82.5,
+      "avgDays": 6.0,
+      "buys": {
+        "booster": 14.8,
+        "gun": 10.2,
+        "forcefield": 17.9,
+        "cannon": 15.7,
+        "wall": 1.8,
+        "axe": 9.1,
+        "beanstalk": 5.1,
+        "generator": 0.9,
+        "orb": 15.8,
+        "purifier": 0.5,
+        "garden": 8.2
+      }
+    },
+    {
+      "batch": 460,
+      "vsRandom": 95.0,
+      "vsV1": 67.5,
+      "avgDays": 6.0,
+      "buys": {
+        "booster": 8.3,
+        "gun": 23.8,
+        "forcefield": 16.5,
+        "cannon": 15.5,
+        "wall": 0.9,
+        "axe": 9.4,
+        "beanstalk": 5.1,
+        "generator": 1.7,
+        "orb": 6.0,
+        "purifier": 0.7,
+        "garden": 12.1
+      }
+    },
+    {
+      "batch": 480,
+      "vsRandom": 97.5,
+      "vsV1": 72.5,
+      "avgDays": 5.0,
+      "buys": {
+        "booster": 5.3,
+        "gun": 24.8,
+        "forcefield": 10.9,
+        "cannon": 15.8,
+        "wall": 1.1,
+        "axe": 9.3,
+        "beanstalk": 11.5,
+        "generator": 1.1,
+        "orb": 3.0,
+        "purifier": 1.0,
+        "garden": 16.0
+      }
+    },
+    {
+      "batch": 500,
+      "vsRandom": 92.5,
+      "vsV1": 72.5,
+      "avgDays": 5.6,
+      "buys": {
+        "booster": 6.1,
+        "gun": 18.2,
+        "forcefield": 16.0,
+        "cannon": 19.9,
+        "wall": 1.6,
+        "axe": 9.4,
+        "beanstalk": 9.7,
+        "generator": 2.8,
+        "orb": 8.6,
+        "purifier": 1.9,
+        "garden": 5.9
+      }
+    },
+    {
+      "batch": 520,
+      "vsRandom": 97.5,
+      "vsV1": 75.0,
+      "avgDays": 4.8,
+      "buys": {
+        "booster": 7.0,
+        "gun": 19.2,
+        "forcefield": 13.0,
+        "cannon": 13.2,
+        "wall": 2.4,
+        "axe": 16.5,
+        "beanstalk": 8.5,
+        "generator": 1.8,
+        "orb": 6.3,
+        "purifier": 1.5,
+        "garden": 10.6
+      }
+    },
+    {
+      "batch": 540,
+      "vsRandom": 100.0,
+      "vsV1": 82.5,
+      "avgDays": 4.9,
+      "buys": {
+        "booster": 10.6,
+        "gun": 17.0,
+        "forcefield": 12.8,
+        "cannon": 24.3,
+        "wall": 1.1,
+        "axe": 9.5,
+        "beanstalk": 2.9,
+        "generator": 1.6,
+        "orb": 11.9,
+        "purifier": 0.1,
+        "garden": 8.0
+      }
+    },
+    {
+      "batch": 560,
+      "vsRandom": 92.5,
+      "vsV1": 80.0,
+      "avgDays": 7.5,
+      "buys": {
+        "booster": 5.0,
+        "gun": 17.2,
+        "forcefield": 19.0,
+        "cannon": 14.1,
+        "wall": 1.3,
+        "axe": 9.1,
+        "beanstalk": 1.8,
+        "generator": 5.8,
+        "orb": 13.2,
+        "purifier": 2.4,
+        "garden": 11.1
+      }
+    },
+    {
+      "batch": 580,
+      "vsRandom": 97.5,
+      "vsV1": 72.5,
+      "avgDays": 5.6,
+      "buys": {
+        "booster": 8.5,
+        "gun": 14.9,
+        "forcefield": 11.1,
+        "cannon": 22.9,
+        "wall": 3.1,
+        "axe": 19.3,
+        "beanstalk": 2.6,
+        "generator": 0.7,
+        "orb": 10.9,
+        "purifier": 0.2,
+        "garden": 5.8
+      }
+    },
+    {
+      "batch": 600,
+      "vsRandom": 100.0,
+      "vsV1": 85.0,
+      "avgDays": 6.1,
+      "buys": {
+        "booster": 9.9,
+        "gun": 25.9,
+        "forcefield": 12.3,
+        "cannon": 9.4,
+        "wall": 3.9,
+        "axe": 12.7,
+        "beanstalk": 3.6,
+        "generator": 1.9,
+        "orb": 9.9,
+        "purifier": 3.5,
+        "garden": 7.0
+      }
+    },
+    {
+      "batch": 620,
+      "vsRandom": 97.5,
+      "vsV1": 77.5,
+      "avgDays": 5.7,
+      "buys": {
+        "booster": 4.1,
+        "gun": 25.6,
+        "forcefield": 13.2,
+        "cannon": 20.3,
+        "wall": 0.8,
+        "axe": 11.1,
+        "beanstalk": 4.1,
+        "generator": 0.8,
+        "orb": 8.1,
+        "purifier": 1.1,
+        "garden": 10.7
+      }
+    },
+    {
+      "batch": 640,
+      "vsRandom": 95.0,
+      "vsV1": 72.5,
+      "avgDays": 7.5,
+      "buys": {
+        "booster": 10.9,
+        "gun": 13.1,
+        "forcefield": 15.6,
+        "cannon": 13.1,
+        "wall": 2.2,
+        "axe": 20.1,
+        "beanstalk": 1.4,
+        "generator": 3.4,
+        "orb": 11.2,
+        "purifier": 0.4,
+        "garden": 8.5
+      }
+    },
+    {
+      "batch": 660,
+      "vsRandom": 97.5,
+      "vsV1": 70.0,
+      "avgDays": 6.2,
+      "buys": {
+        "booster": 7.0,
+        "gun": 37.5,
+        "forcefield": 7.9,
+        "cannon": 5.4,
+        "wall": 4.9,
+        "axe": 17.1,
+        "beanstalk": 1.1,
+        "generator": 2.0,
+        "orb": 4.9,
+        "purifier": 2.2,
+        "garden": 10.0
+      }
+    },
+    {
+      "batch": 680,
+      "vsRandom": 97.5,
+      "vsV1": 80.0,
+      "avgDays": 5.0,
+      "buys": {
+        "booster": 7.6,
+        "gun": 24.5,
+        "forcefield": 8.7,
+        "cannon": 17.5,
+        "wall": 4.9,
+        "axe": 8.5,
+        "beanstalk": 2.7,
+        "generator": 1.6,
+        "orb": 13.4,
+        "purifier": 0.1,
+        "garden": 10.4
+      }
+    },
+    {
+      "batch": 700,
+      "vsRandom": 100.0,
+      "vsV1": 62.5,
+      "avgDays": 4.2,
+      "buys": {
+        "booster": 10.4,
+        "gun": 25.3,
+        "forcefield": 12.4,
+        "cannon": 12.0,
+        "wall": 1.5,
+        "axe": 16.7,
+        "beanstalk": 4.1,
+        "generator": 5.6,
+        "orb": 5.6,
+        "purifier": 0.1,
+        "garden": 6.3
+      }
+    },
+    {
+      "batch": 720,
+      "vsRandom": 95.0,
+      "vsV1": 65.0,
+      "avgDays": 5.2,
+      "buys": {
+        "booster": 9.2,
+        "gun": 27.6,
+        "forcefield": 14.6,
+        "cannon": 11.6,
+        "wall": 3.1,
+        "axe": 15.6,
+        "beanstalk": 1.9,
+        "generator": 1.5,
+        "orb": 10.0,
+        "purifier": 0.2,
+        "garden": 4.8
+      }
+    },
+    {
+      "batch": 740,
+      "vsRandom": 95.0,
+      "vsV1": 52.5,
+      "avgDays": 6.0,
+      "buys": {
+        "booster": 5.8,
+        "gun": 23.5,
+        "forcefield": 14.2,
+        "cannon": 11.7,
+        "wall": 1.3,
+        "axe": 13.7,
+        "beanstalk": 4.9,
+        "generator": 5.3,
+        "orb": 5.0,
+        "purifier": 2.9,
+        "garden": 11.7
+      }
+    },
+    {
+      "batch": 760,
+      "vsRandom": 92.5,
+      "vsV1": 65.0,
+      "avgDays": 6.3,
+      "buys": {
+        "booster": 8.2,
+        "gun": 26.9,
+        "forcefield": 11.1,
+        "cannon": 18.0,
+        "wall": 4.3,
+        "axe": 9.0,
+        "beanstalk": 1.6,
+        "generator": 1.7,
+        "orb": 5.5,
+        "purifier": 1.7,
+        "garden": 11.9
+      }
+    },
+    {
+      "batch": 780,
+      "vsRandom": 92.5,
+      "vsV1": 62.5,
+      "avgDays": 6.3,
+      "buys": {
+        "booster": 13.2,
+        "gun": 34.7,
+        "forcefield": 7.0,
+        "cannon": 7.2,
+        "wall": 3.5,
+        "axe": 13.5,
+        "beanstalk": 2.4,
+        "generator": 1.6,
+        "orb": 7.0,
+        "purifier": 0.4,
+        "garden": 9.5
+      }
+    },
+    {
+      "batch": 800,
+      "vsRandom": 97.5,
+      "vsV1": 67.5,
+      "avgDays": 5.0,
+      "buys": {
+        "booster": 6.2,
+        "gun": 24.2,
+        "forcefield": 13.3,
+        "cannon": 18.8,
+        "wall": 1.8,
+        "axe": 10.7,
+        "beanstalk": 2.3,
+        "generator": 6.5,
+        "orb": 7.1,
+        "purifier": 3.1,
+        "garden": 5.9
+      }
+    },
+    {
+      "batch": 820,
+      "vsRandom": 95.0,
+      "vsV1": 75.0,
+      "avgDays": 5.8,
+      "buys": {
+        "booster": 8.0,
+        "gun": 27.6,
+        "forcefield": 15.1,
+        "cannon": 15.2,
+        "wall": 5.4,
+        "axe": 7.7,
+        "beanstalk": 2.9,
+        "generator": 3.2,
+        "orb": 6.1,
+        "purifier": 1.5,
+        "garden": 7.3
+      }
+    },
+    {
+      "batch": 840,
+      "vsRandom": 87.5,
+      "vsV1": 70.0,
+      "avgDays": 5.4,
+      "buys": {
+        "booster": 6.3,
+        "gun": 37.6,
+        "forcefield": 10.4,
+        "cannon": 17.0,
+        "wall": 1.5,
+        "axe": 6.0,
+        "beanstalk": 3.7,
+        "generator": 1.1,
+        "orb": 5.7,
+        "purifier": 1.7,
+        "garden": 9.0
+      }
+    },
+    {
+      "batch": 860,
+      "vsRandom": 100.0,
+      "vsV1": 67.5,
+      "avgDays": 5.2,
+      "buys": {
+        "booster": 9.7,
+        "gun": 27.3,
+        "forcefield": 11.1,
+        "cannon": 6.2,
+        "wall": 2.3,
+        "axe": 16.1,
+        "beanstalk": 1.8,
+        "generator": 0.5,
+        "orb": 11.0,
+        "garden": 14.1
+      }
+    },
+    {
+      "batch": 880,
+      "vsRandom": 100.0,
+      "vsV1": 75.0,
+      "avgDays": 5.1,
+      "buys": {
+        "booster": 6.6,
+        "gun": 30.7,
+        "forcefield": 13.4,
+        "cannon": 4.7,
+        "wall": 2.1,
+        "axe": 12.6,
+        "beanstalk": 1.9,
+        "generator": 1.4,
+        "orb": 11.8,
+        "purifier": 0.5,
+        "garden": 14.3
+      }
+    },
+    {
+      "batch": 900,
+      "vsRandom": 95.0,
+      "vsV1": 62.5,
+      "avgDays": 5.5,
+      "buys": {
+        "booster": 7.5,
+        "gun": 28.2,
+        "forcefield": 7.4,
+        "cannon": 16.5,
+        "wall": 2.0,
+        "axe": 15.0,
+        "beanstalk": 3.2,
+        "generator": 3.9,
+        "orb": 2.7,
+        "purifier": 1.3,
+        "garden": 12.3
+      }
+    },
+    {
+      "batch": 920,
+      "vsRandom": 100.0,
+      "vsV1": 77.5,
+      "avgDays": 5.1,
+      "buys": {
+        "booster": 5.5,
+        "gun": 32.4,
+        "forcefield": 6.1,
+        "cannon": 17.8,
+        "wall": 3.1,
+        "axe": 5.2,
+        "beanstalk": 2.1,
+        "generator": 0.5,
+        "orb": 12.0,
+        "purifier": 0.8,
+        "garden": 14.6
+      }
+    },
+    {
+      "batch": 940,
+      "vsRandom": 100.0,
+      "vsV1": 92.5,
+      "avgDays": 4.7,
+      "buys": {
+        "booster": 6.1,
+        "gun": 41.2,
+        "forcefield": 8.1,
+        "cannon": 16.6,
+        "wall": 1.2,
+        "axe": 11.6,
+        "beanstalk": 1.4,
+        "generator": 1.3,
+        "orb": 4.6,
+        "purifier": 1.0,
+        "garden": 6.9
+      }
+    },
+    {
+      "batch": 960,
+      "vsRandom": 100.0,
+      "vsV1": 82.5,
+      "avgDays": 4.5,
+      "buys": {
+        "booster": 6.9,
+        "gun": 16.7,
+        "forcefield": 15.9,
+        "cannon": 21.5,
+        "wall": 0.6,
+        "axe": 17.1,
+        "beanstalk": 1.7,
+        "generator": 1.4,
+        "orb": 11.2,
+        "purifier": 0.5,
+        "garden": 6.5
+      }
+    },
+    {
+      "batch": 980,
+      "vsRandom": 97.5,
+      "vsV1": 70.0,
+      "avgDays": 4.8,
+      "buys": {
+        "booster": 10.5,
+        "gun": 10.2,
+        "forcefield": 16.2,
+        "cannon": 18.9,
+        "wall": 0.7,
+        "axe": 20.5,
+        "beanstalk": 0.6,
+        "generator": 4.6,
+        "orb": 7.1,
+        "purifier": 0.2,
+        "garden": 10.4
+      }
+    },
+    {
+      "batch": 1000,
+      "vsRandom": 100.0,
+      "vsV1": 72.5,
+      "avgDays": 6.4,
+      "buys": {
+        "booster": 8.4,
+        "gun": 22.2,
+        "forcefield": 13.4,
+        "cannon": 11.4,
+        "wall": 2.2,
+        "axe": 16.2,
+        "beanstalk": 1.7,
+        "generator": 1.5,
+        "orb": 7.6,
+        "purifier": 0.1,
+        "garden": 15.1
+      }
+    },
+    {
+      "batch": 1020,
+      "vsRandom": 92.5,
+      "vsV1": 67.5,
+      "avgDays": 5.8,
+      "buys": {
+        "booster": 8.0,
+        "gun": 22.2,
+        "forcefield": 9.7,
+        "cannon": 13.2,
+        "wall": 0.4,
+        "axe": 17.5,
+        "beanstalk": 1.8,
+        "generator": 1.0,
+        "orb": 10.5,
+        "purifier": 0.1,
+        "garden": 15.7
+      }
+    },
+    {
+      "batch": 1040,
+      "vsRandom": 95.0,
+      "vsV1": 82.5,
+      "avgDays": 5.4,
+      "buys": {
+        "booster": 7.5,
+        "gun": 23.0,
+        "forcefield": 15.2,
+        "cannon": 15.2,
+        "wall": 0.7,
+        "axe": 16.9,
+        "beanstalk": 0.7,
+        "generator": 0.7,
+        "orb": 6.0,
+        "garden": 13.9
+      }
+    },
+    {
+      "batch": 1060,
+      "vsRandom": 95.0,
+      "vsV1": 80.0,
+      "avgDays": 6.8,
+      "buys": {
+        "booster": 5.8,
+        "gun": 21.7,
+        "forcefield": 7.9,
+        "cannon": 19.0,
+        "wall": 1.5,
+        "axe": 16.1,
+        "beanstalk": 2.3,
+        "generator": 1.9,
+        "orb": 8.6,
+        "purifier": 0.3,
+        "garden": 15.0
+      }
+    },
+    {
+      "batch": 1080,
+      "vsRandom": 97.5,
+      "vsV1": 70.0,
+      "avgDays": 5.6,
+      "buys": {
+        "booster": 6.7,
+        "gun": 11.6,
+        "forcefield": 16.0,
+        "cannon": 22.2,
+        "wall": 1.2,
+        "axe": 14.7,
+        "beanstalk": 0.5,
+        "generator": 5.5,
+        "orb": 9.3,
+        "purifier": 0.4,
+        "garden": 12.1
+      }
+    },
+    {
+      "batch": 1100,
+      "vsRandom": 97.5,
+      "vsV1": 72.5,
+      "avgDays": 5.8,
+      "buys": {
+        "booster": 4.9,
+        "gun": 24.8,
+        "forcefield": 13.5,
+        "cannon": 12.2,
+        "wall": 1.0,
+        "axe": 17.3,
+        "beanstalk": 1.8,
+        "generator": 3.6,
+        "orb": 6.0,
+        "purifier": 1.4,
+        "garden": 13.5
+      }
+    },
+    {
+      "batch": 1120,
+      "vsRandom": 97.5,
+      "vsV1": 57.5,
+      "avgDays": 5.3,
+      "buys": {
+        "booster": 11.4,
+        "gun": 17.1,
+        "forcefield": 13.0,
+        "cannon": 19.4,
+        "wall": 1.3,
+        "axe": 13.3,
+        "beanstalk": 1.2,
+        "generator": 6.2,
+        "orb": 8.8,
+        "purifier": 1.2,
+        "garden": 7.2
+      }
+    },
+    {
+      "batch": 1140,
+      "vsRandom": 100.0,
+      "vsV1": 77.5,
+      "avgDays": 5.7,
+      "buys": {
+        "booster": 16.1,
+        "gun": 23.9,
+        "forcefield": 11.8,
+        "cannon": 14.6,
+        "wall": 1.3,
+        "axe": 12.2,
+        "beanstalk": 3.2,
+        "generator": 3.5,
+        "orb": 7.3,
+        "purifier": 0.4,
+        "garden": 5.6
+      }
+    },
+    {
+      "batch": 1160,
+      "vsRandom": 97.5,
+      "vsV1": 82.5,
+      "avgDays": 6.4,
+      "buys": {
+        "booster": 13.2,
+        "gun": 24.7,
+        "forcefield": 12.8,
+        "cannon": 14.9,
+        "wall": 1.3,
+        "axe": 10.0,
+        "beanstalk": 2.5,
+        "generator": 3.2,
+        "orb": 9.2,
+        "purifier": 0.7,
+        "garden": 7.5
+      }
+    },
+    {
+      "batch": 1180,
+      "vsRandom": 97.5,
+      "vsV1": 77.5,
+      "avgDays": 6.7,
+      "buys": {
+        "booster": 12.1,
+        "gun": 23.7,
+        "forcefield": 11.3,
+        "cannon": 7.8,
+        "wall": 1.4,
+        "axe": 23.6,
+        "beanstalk": 1.3,
+        "generator": 2.9,
+        "orb": 5.4,
+        "purifier": 0.2,
+        "garden": 10.3
+      }
+    },
+    {
+      "batch": 1200,
+      "vsRandom": 95.0,
+      "vsV1": 77.5,
+      "avgDays": 5.6,
+      "buys": {
+        "booster": 7.9,
+        "gun": 16.8,
+        "forcefield": 13.7,
+        "cannon": 16.3,
+        "wall": 1.6,
+        "axe": 10.8,
+        "beanstalk": 3.7,
+        "generator": 7.5,
+        "orb": 10.9,
+        "purifier": 0.9,
+        "garden": 9.8
+      }
+    }
+  ]
+}

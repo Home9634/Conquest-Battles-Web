@@ -65,7 +65,7 @@ export function indexToAction(index: number, view: ClientGameView): GameAction |
     };
   }
 
-  if (index >= HAND_USE_OFFSET && index < END_TURN_INDEX) {
+  if (index >= HAND_USE_OFFSET && index < SELF_USE_OFFSET) {
     const rel = index - HAND_USE_OFFSET;
     const slot = Math.floor(rel / MAX_HAND_SLOTS);
     const targetSlot = rel % MAX_HAND_SLOTS;

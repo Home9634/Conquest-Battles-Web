@@ -131,6 +131,6 @@ export function computeTowerHealing(
 export function isCityEffectsImmune(city: CityState): boolean {
   return (
     city.effectsImmune ||
-    city.towers.some((t) => t.towerId === 'dam' && (t.currentDefence ?? 0) > 0 || t.towerId === 'castle' && (t.currentDefence ?? 0) > 0)
+    city.towers.some((t) => t.towerId === 'dam' && (t.currentDefence ?? 0) > 0)
   );
 }

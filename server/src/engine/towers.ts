@@ -279,7 +279,7 @@ export const TOWER_BEHAVIORS: Record<TowerId, TowerBehavior> = {
       }
 
       const result = singleTargetAttack(ctx);
-      if (result.ok && city.health > 0 && isCityEffectsImmune(city)) {
+      if (result.ok && city.health > 0 && !isCityEffectsImmune(city)) {
         const stacks = ctx.player.relics.includes('magic') && ctx.rng() < 0.5 ? 2 : 1;
         city.effects.vulnerable = Math.min(
           EFFECTS.vulnerable.maxStacks,

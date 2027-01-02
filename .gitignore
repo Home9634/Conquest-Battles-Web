@@ -14,3 +14,5 @@ ai/*.pt
 ai/models/*.pt
 .vscode/settings.json
 tsconfig.tsbuildinfo
+shared/tsconfig.tsbuildinfo
+ai/__pycache__
